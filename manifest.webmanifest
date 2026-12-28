@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "신축 도배 현장관리",
+  "short_name": "도배현장관리",
+  "description": "도배 현장별 출역, 인건비, 경비, 공사비용 관리",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#16375d",
+  "background_color": "#f0f4f9",
+  "icons": [
+    {"src":"icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}
+  ]
+}
