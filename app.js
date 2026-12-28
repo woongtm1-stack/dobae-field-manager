@@ -108,6 +108,40 @@ function valid(v){const st=x=>typeof x==='string'&&x.length>0,nn=x=>typeof x==='
 $('backupBtn').onclick=()=>{const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='도배현장관리-백업-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('백업 파일 저장을 시작했습니다.')};
 $('restoreBtn').onclick=()=>$('restoreFile').click();
 $('restoreFile').onchange=async e=>{let f=e.target.files[0];e.target.value='';if(!f)return;try{let v=JSON.parse(await f.text());if(!valid(v))throw Error();if(!confirm('백업 데이터로 현재 모든 현장 기록을 교체할까요? 기존 데이터는 먼저 백업해주세요.'))return;db=normalize(v);save('백업을 불러왔습니다.')}catch{toast('올바른 현장관리 백업 파일인지 확인해주세요.')}};
+// Reset only the selected site's records, preserving the existing storage schema.
+let resetTargetId=null;
+$('resetSiteBtn').onclick=()=>{
+ const s=site();
+ resetTargetId=s.id;
+ $('resetSiteName').textContent=s.name;
+ $('resetSiteCounts').textContent='출역 '+s.attendance.length+'건 · 타팀 지원 '+s.support.length+'건 · 경비 '+s.expenses.length+'건 · 입금 '+s.payments.length+'건';
+ $('resetContract').checked=false;
+ $('resetConfirmed').checked=false;
+ $('confirmResetSite').disabled=true;
+ $('resetSiteDialog').showModal();
+};
+$('resetConfirmed').onchange=()=>{$('confirmResetSite').disabled=!$('resetConfirmed').checked};
+$('resetBackup').onclick=()=>$('backupBtn').click();
+$('cancelResetSite').onclick=()=>$('resetSiteDialog').close();
+$('resetSiteDialog').addEventListener('close',()=>{resetTargetId=null;$('resetConfirmed').checked=false;$('confirmResetSite').disabled=true});
+$('confirmResetSite').onclick=()=>{
+ if(!$('resetConfirmed').checked||!resetTargetId||db.selected!==resetTargetId)return;
+ const next=JSON.parse(JSON.stringify(db)),target=next.sites.find(s=>s.id===resetTargetId);
+ if(!target)return;
+ for(const k of ['attendance','support','plans','expenses','payments'])target[k]=[];
+ if($('resetContract').checked)target.contract=0;
+ try{localStorage.setItem(key,JSON.stringify(next))}catch{toast('초기화 실패: 저장 공간을 확인해주세요. 기존 기록은 유지됩니다.');return}
+ db=next;
+ paymentEditing=null;paymentDeleting=null;managedSupportTeam=null;editHandler=null;
+ for(const id of ['supportForm','expenseForm','paymentForm'])$(id).reset();
+ for(const id of ['attDate','supportDate','expenseDate','paymentDate'])$(id).value=today();
+ updateExpenseMeal();
+ $('mealCopyText').value='';
+ $('resetSiteDialog').close();
+ $('saveStatus').textContent='자동 저장';
+ render();
+ toast('현재 현장 입력값을 초기화했습니다.');
+};
 showTab('attendance');render();
 
 let installPrompt=null;
