@@ -16,6 +16,7 @@ function save(msg){try{localStorage.setItem(key,JSON.stringify(db));$('saveStatu
 const sum=(a,f)=>a.reduce((n,x)=>n+f(x),0), wages=a=>sum(a,x=>Math.round(x.rate*x.units));
 const calc=s=>{const labor=wages(s.attendance)+guestTotal(s.guestWorkers||[]),expenses=sum(s.expenses,x=>x.amount),paid=sum(s.payments,x=>x.amount),units=sum(s.attendance,x=>x.units),total=sum(s.plans,x=>x.total),done=sum(s.plans,x=>x.done),planAmount=sum(s.plans,x=>x.total*x.price);return {labor,expenses,paid,units,total,done,planAmount,profit:s.contract-labor-expenses,remaining:s.contract-paid}};
 function guestTotal(rows){return sum(rows,x=>x.amount)}
+function guestTeamLabel(x){return typeof x.team==='string'&&x.team.trim()?x.team.trim():'팀 미지정'}
 function validGuest(date,name,amount){return typeof date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(date)&&typeof name==='string'&&!!name.trim()&&Number.isSafeInteger(amount)&&amount>=0}
 const supportIncome=s=>wages(s.support||[]);
 const supportReceived=s=>wages((s.support||[]).filter(x=>x.received===true));
@@ -76,10 +77,11 @@ function renderCalendar(){
  for(let day=1;day<=last;day++){
   const d=calDateKey(year,month,day),rows=byDay.get(d)||[],support=supportByDay.get(d)||[],guests=guestByDay.get(d)||[],week=(offset+day-1)%7;
   const teams=[...new Set(support.map(a=>a.team.trim()))].sort((a,b)=>a.localeCompare(b,'ko'));
-  const label=d+(rows.length?' · 현장 '+rows.map(a=>a.name).join(', '):'')+(teams.length?' · 지원 반장 '+teams.join(', '):'')+(guests.length?' · 지원 온 '+guests.map(a=>a.name).join(', '):'')+(!rows.length&&!teams.length&&!guests.length?' · 기록 없음':'');
+  const guestTeams=[...new Set(guests.map(guestTeamLabel))].sort((a,b)=>a.localeCompare(b,'ko'));
+  const label=d+(rows.length?' · 현장 '+rows.map(a=>a.name).join(', '):'')+(teams.length?' · 지원 반장 '+teams.join(', '):'')+(guestTeams.length?' · 지원 온 팀 '+guestTeams.join(', '):'')+(!rows.length&&!teams.length&&!guestTeams.length?' · 기록 없음':'');
   const ownTags=rows.map(a=>'<span class="cal-name" style="'+calColor(s,a.workerId)+'" title="'+esc(a.name)+'">'+esc(a.name)+'</span>').join('');
   const supportTags=teams.map(team=>'<span class="cal-name cal-support" style="'+calTeamColor(team)+'" title="'+esc('지원 반장 · '+team)+'">'+esc(team)+'</span>').join('');
-  const guestTags=[...new Set(guests.map(a=>a.name))].map(name=>'<span class="cal-name cal-guest" title="'+esc('지원 온 · '+name)+'">'+esc(name)+'</span>').join('');
+  const guestTags=guestTeams.map(team=>'<span class="cal-name cal-guest" title="'+esc('지원 온 팀 · '+team)+'">'+esc(team)+'</span>').join('');
   cells.push('<button type="button" class="cal-day'+(week===0?' sun':week===6?' sat':'')+(d===now?' is-today':'')+'" data-cal-date="'+d+'" aria-label="'+esc(label)+'" aria-pressed="'+String(d===calDate)+'"'+(d===now?' aria-current="date"':'')+'><span class="cal-num">'+day+'</span>'+ownTags+supportTags+guestTags+'</button>');
  }
  while(cells.length%7)cells.push('<div class="cal-empty" aria-hidden="true"></div>');
@@ -92,7 +94,7 @@ function renderCalDetail(){
  $('calDetailTitle').textContent=mealDateLabel(calDate)+' · 현장 '+ownCount+'명 · 지원 '+supportCount+'명'+(guests.length?' · 지원 온 '+guests.length+'명':'');
  const ownHtml=rows.length?'<h4 class="cal-detail-group-title">우리 현장 출역</h4>'+rows.map(a=>'<div class="cal-details-row"><span class="cal-person" style="'+calColor(s,a.workerId)+'">'+esc(a.name)+'</span><span>'+count(a.units)+'공수 · <strong>'+money(Math.round(a.rate*a.units))+'</strong></span></div>').join(''):'';
  const supportHtml=support.length?'<h4 class="cal-detail-group-title">타팀 지원</h4>'+support.map(a=>'<div class="cal-details-row"><div><span class="cal-person" style="'+calSupportColor(s,a.name)+'">'+esc(a.name)+'</span><p class="muted" style="margin:4px 0 0;overflow-wrap:anywhere">'+esc(a.team)+'</p></div><div class="cal-support-info"><strong>'+money(Math.round(a.rate*a.units))+'</strong>'+supportStatus([a])+'</div></div>').join(''):'';
- const guestHtml=guests.length?'<h4 class="cal-detail-group-title">지원 온 작업자</h4>'+guests.map(a=>'<div class="cal-details-row"><div><span class="cal-person cal-guest" style="--worker-bg:#fff0da;--worker-ink:#874609;--worker-accent:#d89038">'+esc(a.name)+'</span>'+(a.memo?'<p class="muted" style="margin:4px 0 0;overflow-wrap:anywhere">'+esc(a.memo)+'</p>':'')+'</div><strong>'+money(a.amount)+'</strong></div>').join(''):'';
+ const guestHtml=guests.length?'<h4 class="cal-detail-group-title">지원 온 작업자</h4>'+guests.map(a=>'<div class="cal-details-row"><div><span class="cal-person cal-guest" style="--worker-bg:#fff0da;--worker-ink:#874609;--worker-accent:#d89038">'+esc(a.name)+'</span><p class="muted" style="margin:4px 0 0;overflow-wrap:anywhere">'+esc(guestTeamLabel(a)+(a.memo?' · '+a.memo:''))+'</p></div><strong>'+money(a.amount)+'</strong></div>').join(''):'';
  $('calDetailRows').innerHTML=ownHtml+supportHtml+guestHtml||empty('등록된 출역 및 타팀 지원 기록이 없습니다.');
 }
 function shiftCalMonth(delta){
@@ -111,8 +113,9 @@ function updateAttPreview(){let t=0;document.querySelectorAll('#attRows input[da
 function renderGuestDay(){
  const date=$('attDate').value||today(),rows=site().guestWorkers.filter(x=>x.date===date);
  $('guestDateLabel').textContent=date;
+ $('guestTeamList').innerHTML=[...new Set(site().guestWorkers.filter(x=>typeof x.team==='string'&&x.team.trim()).map(x=>x.team.trim()))].sort((a,b)=>a.localeCompare(b,'ko')).map(t=>'<option value="'+esc(t)+'"></option>').join('');
  $('guestTotal').textContent=money(guestTotal(rows));
- $('guestList').innerHTML=rows.length?rows.map(x=>'<div class="record"><div><b>'+esc(x.name)+'</b>'+(x.memo?'<p>'+esc(x.memo)+'</p>':'')+'</div><div class="right"><strong>'+money(x.amount)+'</strong><div class="inlineedit">'+btn('editGuest',x.id)+btn('deleteGuest',x.id,'삭제','small danger')+'</div></div></div>').join(''):empty('등록된 지원 온 작업자가 없습니다.');
+ $('guestList').innerHTML=rows.length?rows.map(x=>'<div class="record"><div><b>'+esc(x.name)+'</b><p>'+esc(guestTeamLabel(x)+(x.memo?' · '+x.memo:''))+'</p></div><div class="right"><strong>'+money(x.amount)+'</strong><div class="inlineedit">'+btn('editGuest',x.id)+btn('deleteGuest',x.id,'삭제','small danger')+'</div></div></div>').join(''):empty('등록된 지원 온 작업자가 없습니다.');
 }
 function saveGuest(msg){
  const previous=new Map([...document.querySelectorAll('#attRows input[data-worker]')].map(i=>[i.dataset.worker,i.value]));
@@ -126,7 +129,7 @@ function renderHistory(){
  const dates=[...new Set([...arr,...guests].map(a=>a.date))].sort().reverse();
  $('attHistory').innerHTML=dates.length?dates.map(d=>{
   const rows=arr.filter(a=>a.date===d),g=guests.filter(a=>a.date===d);
-  return '<div class="record"><div><b>'+d+'</b>'+(rows.length?'<p>'+esc(rows.map(a=>a.name+' '+count(a.units)+'공수').join(' · '))+'</p>':'')+(g.length?'<p><b style="color:#874609;font-size:13px">지원 온</b> '+esc(g.map(a=>a.name+' '+money(a.amount)).join(' · '))+'</p>':'')+'</div><div class="right"><strong>'+money(wages(rows)+guestTotal(g))+'</strong><div class="inlineedit">'+btn('editDay',d,'보기 / 수정')+(rows.length?btn('deleteDay',d,g.length?'직원기록 삭제':'삭제','small danger'):'')+'</div></div></div>';
+  return '<div class="record"><div><b>'+d+'</b>'+(rows.length?'<p>'+esc(rows.map(a=>a.name+' '+count(a.units)+'공수').join(' · '))+'</p>':'')+(g.length?'<p><b style="color:#874609;font-size:13px">지원 온</b> '+esc(g.map(a=>guestTeamLabel(a)+' / '+a.name+' '+money(a.amount)).join(' · '))+'</p>':'')+'</div><div class="right"><strong>'+money(wages(rows)+guestTotal(g))+'</strong><div class="inlineedit">'+btn('editDay',d,'보기 / 수정')+(rows.length?btn('deleteDay',d,g.length?'직원기록 삭제':'삭제','small danger'):'')+'</div></div></div>';
  }).join(''):empty('등록된 출역 기록이 없습니다.');
 }
 function supportPreview(){$('supportPreview').textContent=money(Math.round(Math.max(0,num($('supportRate').value))))}
@@ -164,10 +167,10 @@ $('allOne').onclick=()=>{document.querySelectorAll('#attRows input[data-worker]'
 $('allZero').onclick=()=>{document.querySelectorAll('#attRows input[data-worker]').forEach(i=>i.value=0);updateAttPreview()};
 $('saveAttendance').onclick=()=>{const s=site(),date=$('attDate').value;if(!date){toast('날짜를 입력해주세요.');return}const inputs=[...document.querySelectorAll('#attRows input[data-worker]')];if(inputs.some(i=>!i.checkValidity()||i.value==='')){toast('공수 입력값을 확인해주세요.');return}const newRecords=inputs.filter(i=>num(i.value)>0).map(i=>({id:uid(),workerId:i.dataset.worker,name:s.workers.find(w=>w.id===i.dataset.worker).name,date,units:num(i.value),rate:num(i.dataset.rate)}));if(!newRecords.length&&s.attendance.some(x=>x.date===date)&&!confirm('이 날짜의 출역 기록을 모두 지울까요?'))return;s.attendance=s.attendance.filter(a=>a.date!==date).concat(newRecords);save('출역 기록을 저장했습니다.')};
 form('guestForm',()=>{
- const date=$('attDate').value||today(),name=$('guestName').value.trim(),amount=Number($('guestAmount').value);
- if(!validGuest(date,name,amount)||$('guestAmount').value===''){toast('이름과 금액을 확인해주세요.');return}
+ const date=$('attDate').value||today(),team=$('guestTeam').value.trim(),name=$('guestName').value.trim(),amount=Number($('guestAmount').value);
+ if(!team||!validGuest(date,name,amount)||$('guestAmount').value===''){toast('팀 이름, 이름과 금액을 확인해주세요.');return}
  if(!$('attDate').value)$('attDate').value=date;
- site().guestWorkers.push({id:uid(),date,name,amount,memo:$('guestMemo').value.trim()});
+ site().guestWorkers.push({id:uid(),date,team,name,amount,memo:$('guestMemo').value.trim()});
  $('guestName').value='';$('guestAmount').value='';$('guestMemo').value='';
  saveGuest('지원 온 작업자를 등록했습니다.');
 });
@@ -195,10 +198,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(action==='editGuest'||action==='deleteGuest'){
   const x=s.guestWorkers.find(x=>x.id===id);if(!x)return;
   if(action==='deleteGuest'){if(confirm('지원 온 작업자 기록을 삭제할까요?')){s.guestWorkers=s.guestWorkers.filter(a=>a.id!==id);saveGuest('삭제했습니다.')}return}
-  modal('지원 온 작업자 수정',field('date','작업 날짜','date',x.date)+field('name','이름','text',x.name)+field('amount','금액 (원)','number',x.amount,'min="0" step="1"')+'<div class="field"><label for="edit-memo">메모</label><input id="edit-memo" name="memo" value="'+esc(x.memo)+'"></div>',d=>{
-   const name=d.name.trim(),amount=Number(d.amount);
-   if(!validGuest(d.date,name,amount)||d.amount===''){toast('날짜, 이름과 금액을 확인해주세요.');return false}
-   Object.assign(x,{date:d.date,name,amount,memo:d.memo.trim()});
+  modal('지원 온 작업자 수정',field('date','작업 날짜','date',x.date)+field('team','팀 이름','text',x.team||'')+field('name','이름','text',x.name)+field('amount','금액 (원)','number',x.amount,'min="0" step="1"')+'<div class="field"><label for="edit-memo">메모</label><input id="edit-memo" name="memo" value="'+esc(x.memo)+'"></div>',d=>{
+   const team=d.team.trim(),name=d.name.trim(),amount=Number(d.amount);
+   if(!team||!validGuest(d.date,name,amount)||d.amount===''){toast('날짜, 팀 이름, 이름과 금액을 확인해주세요.');return false}
+   Object.assign(x,{date:d.date,team,name,amount,memo:d.memo.trim()});
   },saveGuest);return
  }
  if(action==='editWorker'){const w=s.workers.find(x=>x.id===id);modal('작업자 수정',field('name','이름','text',w.name)+field('rate','1공수 일당 (원)','number',w.rate,'min="0" step="1"'),d=>{if(!d.name.trim())return false;w.name=d.name.trim();w.rate=num(d.rate)});return}
@@ -210,7 +213,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(action==='editExpense'){const x=s.expenses.find(x=>x.id===id),categories=['식대','유류비','자재비','숙박비','장비비','기타 경비'];const category='<div class="field"><label for="edit-category">경비 구분</label><select id="edit-category" name="category">'+categories.map(c=>'<option'+(c===x.category?' selected':'')+'>'+c+'</option>').join('')+'</select></div>';const mealFields='<div id="edit-meal-fields"><div class="field"><label for="edit-mealCount">식사 개수</label><input id="edit-mealCount" name="mealCount" type="number" min="1" step="1" value="'+(mealKnown(x)?x.mealCount:'')+'"></div><div class="field"><label for="edit-mealUnit">개당 단가 (원)</label><input id="edit-mealUnit" name="mealUnit" type="number" min="1" step="1" value="'+(mealKnown(x)?x.mealUnitPrice:'')+'"></div><p class="muted">기존 개수가 없는 내역은 두 칸을 비우고 금액을 직접 수정할 수 있습니다.</p></div>';modal('경비 수정',field('date','날짜','date',x.date)+category+mealFields+field('amount','금액 (원)','number',x.amount,'min="1" step="1"')+'<div class="field"><label for="edit-memo">내용</label><input id="edit-memo" name="memo" value="'+esc(x.memo)+'"></div>',d=>{const meal=d.category==='식대',qty=num(d.mealCount),unit=num(d.mealUnit);if(meal&&((qty&&!unit)||(!qty&&unit))){toast('식사 개수와 단가를 모두 입력해주세요.');return false}const amount=meal&&qty&&unit?qty*unit:num(d.amount);if(!Number.isSafeInteger(amount)||amount<=0){toast('금액을 확인해주세요.');return false}Object.assign(x,{date:d.date,amount,memo:d.memo.trim(),category:d.category});if(meal&&qty&&unit){x.mealCount=qty;x.mealUnitPrice=unit}else{delete x.mealCount;delete x.mealUnitPrice}});const sync=()=>{const meal=$('edit-category').value==='식대',q=$('edit-mealCount'),u=$('edit-mealUnit'),a=$('edit-amount');$('edit-meal-fields').hidden=!meal;const auto=meal&&q.value&&u.value;a.readOnly=!!auto;if(auto)a.value=num(q.value)*num(u.value)};$('edit-category').onchange=sync;$('edit-mealCount').oninput=sync;$('edit-mealUnit').oninput=sync;sync();return}
  const maps={deleteSupport:'support',deleteExpense:'expenses'};if(maps[action]&&confirm('이 기록을 삭제할까요?')){s[maps[action]]=s[maps[action]].filter(x=>x.id!==id);save('삭제했습니다.')}
 });
-function valid(v){const st=x=>typeof x==='string'&&x.length>0,nn=x=>typeof x==='number'&&Number.isFinite(x)&&x>=0,date=x=>st(x)&&/^\d{4}-\d{2}-\d{2}$/.test(x),ids=x=>x.every(y=>st(y.id))&&new Set(x.map(y=>y.id)).size===x.length;return v&&v.version===1&&Array.isArray(v.sites)&&v.sites.length>0&&ids(v.sites)&&v.sites.some(s=>s.id===v.selected)&&v.sites.every(s=>st(s.name)&&nn(s.contract)&&['workers','attendance','plans','expenses','payments'].every(k=>Array.isArray(s[k])&&ids(s[k]))&&(s.support===undefined||(Array.isArray(s.support)&&ids(s.support)&&s.support.every(x=>date(x.date)&&st(x.team)&&st(x.name)&&nn(x.units)&&x.units>0&&nn(x.rate)&&(x.received===undefined||typeof x.received==='boolean')&&typeof x.memo==='string')))&&(s.guestWorkers===undefined||(Array.isArray(s.guestWorkers)&&ids(s.guestWorkers)&&s.guestWorkers.every(x=>validGuest(x.date,x.name,x.amount)&&typeof x.memo==='string')))&&s.workers.every(w=>st(w.name)&&nn(w.rate))&&s.attendance.every(a=>st(a.workerId)&&s.workers.some(w=>w.id===a.workerId)&&st(a.name)&&date(a.date)&&nn(a.units)&&nn(a.rate))&&s.plans.every(p=>st(p.name)&&nn(p.total)&&p.total>0&&nn(p.done)&&p.done<=p.total&&nn(p.price))&&s.expenses.every(e=>date(e.date)&&st(e.category)&&nn(e.amount)&&typeof e.memo==='string')&&s.payments.every(p=>date(p.date)&&nn(p.amount)&&typeof p.memo==='string'))}
+function valid(v){const st=x=>typeof x==='string'&&x.length>0,nn=x=>typeof x==='number'&&Number.isFinite(x)&&x>=0,date=x=>st(x)&&/^\d{4}-\d{2}-\d{2}$/.test(x),ids=x=>x.every(y=>st(y.id))&&new Set(x.map(y=>y.id)).size===x.length;return v&&v.version===1&&Array.isArray(v.sites)&&v.sites.length>0&&ids(v.sites)&&v.sites.some(s=>s.id===v.selected)&&v.sites.every(s=>st(s.name)&&nn(s.contract)&&['workers','attendance','plans','expenses','payments'].every(k=>Array.isArray(s[k])&&ids(s[k]))&&(s.support===undefined||(Array.isArray(s.support)&&ids(s.support)&&s.support.every(x=>date(x.date)&&st(x.team)&&st(x.name)&&nn(x.units)&&x.units>0&&nn(x.rate)&&(x.received===undefined||typeof x.received==='boolean')&&typeof x.memo==='string')))&&(s.guestWorkers===undefined||(Array.isArray(s.guestWorkers)&&ids(s.guestWorkers)&&s.guestWorkers.every(x=>validGuest(x.date,x.name,x.amount)&&(x.team===undefined||typeof x.team==='string')&&typeof x.memo==='string')))&&s.workers.every(w=>st(w.name)&&nn(w.rate))&&s.attendance.every(a=>st(a.workerId)&&s.workers.some(w=>w.id===a.workerId)&&st(a.name)&&date(a.date)&&nn(a.units)&&nn(a.rate))&&s.plans.every(p=>st(p.name)&&nn(p.total)&&p.total>0&&nn(p.done)&&p.done<=p.total&&nn(p.price))&&s.expenses.every(e=>date(e.date)&&st(e.category)&&nn(e.amount)&&typeof e.memo==='string')&&s.payments.every(p=>date(p.date)&&nn(p.amount)&&typeof p.memo==='string'))}
 $('backupBtn').onclick=()=>{const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='도배현장관리-백업-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('백업 파일 저장을 시작했습니다.')};
 $('restoreBtn').onclick=()=>$('restoreFile').click();
 $('restoreFile').onchange=async e=>{let f=e.target.files[0];e.target.value='';if(!f)return;try{let v=JSON.parse(await f.text());if(!valid(v))throw Error();if(!confirm('백업 데이터로 현재 모든 현장 기록을 교체할까요? 기존 데이터는 먼저 백업해주세요.'))return;db=normalize(v);save('백업을 불러왔습니다.')}catch{toast('올바른 현장관리 백업 파일인지 확인해주세요.')}};
