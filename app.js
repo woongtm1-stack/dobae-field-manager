@@ -41,35 +41,54 @@ function renderAttendance(){
 // 출역 달력: 기존 출역 데이터에서 표시만 파생; 별도 저장 자료를 만들지 않음.
 let calDate=today(),calMonth=calDate.slice(0,7);
 const calHues=[214,151,17,279,338,43,187,102,251,4,164,310,65,198,130,31];
+function calHue(h){return '--worker-bg:hsl('+h+' 76% 90%);--worker-ink:hsl('+h+' 70% 24%);--worker-accent:hsl('+h+' 58% 46%)'}
 function calColor(s,workerId){
  const index=s.workers.findIndex(w=>w.id===workerId);
  const n=Math.max(0,index),h=n<calHues.length?calHues[n]:Math.round((n*137.508)%360);
- return '--worker-bg:hsl('+h+' 76% 90%);--worker-ink:hsl('+h+' 70% 24%);--worker-accent:hsl('+h+' 58% 46%)';
+ return calHue(h);
 }
+function calSupportColor(s,name){
+ const named=s.workers.filter(w=>w.name.trim()===name.trim());
+ if(named.length===1)return calColor(s,named[0].id);
+ // Support records store the worker name, not a registered worker ID.
+ // A unique historical attendance identity can also preserve the same color after a rename.
+ const historical=[...new Set(s.attendance.filter(a=>a.name.trim()===name.trim()).map(a=>a.workerId))];
+ if(named.length===0&&historical.length===1)return calColor(s,historical[0]);
+ let hash=0;for(const char of name.trim())hash=(Math.imul(hash,31)+char.codePointAt(0))>>>0;
+ return calHue(hash%360);
+}
+function calTeamColor(team){let hash=0;for(const char of team.trim())hash=(Math.imul(hash,31)+char.codePointAt(0))>>>0;return calHue(hash%360)}
 function calDateKey(year,month,day){return String(year).padStart(4,'0')+'-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0')}
 function calRows(s,date){return s.attendance.filter(a=>a.date===date&&a.units>0)}
+function calSupportRows(s,date){return s.support.filter(a=>a.date===date&&a.units>0)}
 function renderCalendar(){
  const s=site(),[year,month]=calMonth.split('-').map(Number);
  const offset=new Date(Date.UTC(year,month-1,1)).getUTCDay(),last=new Date(Date.UTC(year,month,0)).getUTCDate();
- const byDay=new Map();
+ const byDay=new Map(),supportByDay=new Map();
  for(const a of s.attendance){if(a.units<=0||a.date.slice(0,7)!==calMonth)continue;if(!byDay.has(a.date))byDay.set(a.date,[]);byDay.get(a.date).push(a)}
+ for(const a of s.support){if(a.units<=0||a.date.slice(0,7)!==calMonth)continue;if(!supportByDay.has(a.date))supportByDay.set(a.date,[]);supportByDay.get(a.date).push(a)}
  $('calMonthTitle').textContent=year+'년 '+month+'월';
  const cells=Array.from({length:offset},()=>'<div class="cal-empty" aria-hidden="true"></div>');
  const now=today();
  for(let day=1;day<=last;day++){
-  const d=calDateKey(year,month,day),rows=byDay.get(d)||[],week=(offset+day-1)%7;
-  const label=d+(rows.length?' · '+rows.map(a=>a.name).join(', '):' · 출역 없음');
-  const nameTags=rows.map(a=>'<span class="cal-name" style="'+calColor(s,a.workerId)+'" title="'+esc(a.name)+'">'+esc(a.name)+'</span>').join('');
-  cells.push('<button type="button" class="cal-day'+(week===0?' sun':week===6?' sat':'')+(d===now?' is-today':'')+'" data-cal-date="'+d+'" aria-label="'+esc(label)+'" aria-pressed="'+String(d===calDate)+'"'+(d===now?' aria-current="date"':'')+'><span class="cal-num">'+day+'</span>'+nameTags+'</button>');
+  const d=calDateKey(year,month,day),rows=byDay.get(d)||[],support=supportByDay.get(d)||[],week=(offset+day-1)%7;
+  const teams=[...new Set(support.map(a=>a.team.trim()))].sort((a,b)=>a.localeCompare(b,'ko'));
+  const label=d+(rows.length?' · 현장 '+rows.map(a=>a.name).join(', '):'')+(teams.length?' · 지원 반장 '+teams.join(', '):'')+(!rows.length&&!teams.length?' · 기록 없음':'');
+  const ownTags=rows.map(a=>'<span class="cal-name" style="'+calColor(s,a.workerId)+'" title="'+esc(a.name)+'">'+esc(a.name)+'</span>').join('');
+  const supportTags=teams.map(team=>'<span class="cal-name cal-support" style="'+calTeamColor(team)+'" title="'+esc('지원 반장 · '+team)+'">'+esc(team)+'</span>').join('');
+  cells.push('<button type="button" class="cal-day'+(week===0?' sun':week===6?' sat':'')+(d===now?' is-today':'')+'" data-cal-date="'+d+'" aria-label="'+esc(label)+'" aria-pressed="'+String(d===calDate)+'"'+(d===now?' aria-current="date"':'')+'><span class="cal-num">'+day+'</span>'+ownTags+supportTags+'</button>');
  }
  while(cells.length%7)cells.push('<div class="cal-empty" aria-hidden="true"></div>');
  $('calGrid').innerHTML=cells.join('');
  renderCalDetail();
 }
 function renderCalDetail(){
- const s=site(),rows=calRows(s,calDate);
- $('calDetailTitle').textContent=mealDateLabel(calDate)+' · '+rows.length+'명';
- $('calDetailRows').innerHTML=rows.length?rows.map(a=>'<div class="cal-details-row"><span class="cal-person" style="'+calColor(s,a.workerId)+'">'+esc(a.name)+'</span><span>'+count(a.units)+'공수 · <strong>'+money(Math.round(a.rate*a.units))+'</strong></span></div>').join(''):empty('등록된 출역 기록이 없습니다.');
+ const s=site(),rows=calRows(s,calDate),support=calSupportRows(s,calDate);
+ const ownCount=new Set(rows.map(a=>a.workerId)).size,supportCount=new Set(support.map(a=>a.name)).size;
+ $('calDetailTitle').textContent=mealDateLabel(calDate)+' · 현장 '+ownCount+'명 · 지원 '+supportCount+'명';
+ const ownHtml=rows.length?'<h4 class="cal-detail-group-title">우리 현장 출역</h4>'+rows.map(a=>'<div class="cal-details-row"><span class="cal-person" style="'+calColor(s,a.workerId)+'">'+esc(a.name)+'</span><span>'+count(a.units)+'공수 · <strong>'+money(Math.round(a.rate*a.units))+'</strong></span></div>').join(''):'';
+ const supportHtml=support.length?'<h4 class="cal-detail-group-title">타팀 지원</h4>'+support.map(a=>'<div class="cal-details-row"><div><span class="cal-person" style="'+calSupportColor(s,a.name)+'">'+esc(a.name)+'</span><p class="muted" style="margin:4px 0 0;overflow-wrap:anywhere">'+esc(a.team)+'</p></div><div class="cal-support-info"><strong>'+money(Math.round(a.rate*a.units))+'</strong>'+supportStatus([a])+'</div></div>').join(''):'';
+ $('calDetailRows').innerHTML=ownHtml+supportHtml||empty('등록된 출역 및 타팀 지원 기록이 없습니다.');
 }
 function shiftCalMonth(delta){
  const [y,m]=calMonth.split('-').map(Number),next=new Date(Date.UTC(y,m-1+delta,1));
@@ -82,6 +101,7 @@ $('calNext').onclick=()=>shiftCalMonth(1);
 $('calToday').onclick=()=>{calDate=today();calMonth=calDate.slice(0,7);renderCalendar()};
 $('calGrid').addEventListener('click',e=>{const b=e.target.closest('button[data-cal-date]');if(!b)return;calDate=b.dataset.calDate;renderCalendar();$('calGrid').querySelector?.('[data-cal-date="'+calDate+'"]')?.focus({preventScroll:true})});
 $('calEditDay').onclick=()=>{$('attDate').value=calDate;renderAttendance();showTab('attendance');$('attendance').scrollIntoView({behavior:'smooth',block:'start'})};
+$('calSupportDay').onclick=()=>{$('supportDate').value=calDate;showTab('support');$('support').scrollIntoView({behavior:'smooth',block:'start'})};
 function updateAttPreview(){let t=0;document.querySelectorAll('#attRows input[data-worker]').forEach(i=>{let wage=Math.round(Math.max(0,num(i.value))*num(i.dataset.rate));t+=wage;document.querySelector('[data-wage="'+CSS.escape(i.dataset.worker)+'"]').textContent=money(wage)});$('attPreview').textContent='당일 '+money(t)}
 function renderHistory(){const s=site(),m=$('attMonth').value,arr=s.attendance.filter(a=>m==='all'||a.date.startsWith(m)).sort((a,b)=>b.date.localeCompare(a.date));$('attTotals').innerHTML=metric('조회 인건비',money(wages(arr)),'blue');let dates=[...new Set(arr.map(a=>a.date))];$('attHistory').innerHTML=dates.length?dates.map(d=>{const rows=arr.filter(a=>a.date===d);return '<div class="record"><div><b>'+d+'</b><p>'+esc(rows.map(a=>a.name+' '+count(a.units)+'공수').join(' · '))+'</p></div><div class="right"><strong>'+money(wages(rows))+'</strong><div class="inlineedit">'+btn('editDay',d,'수정')+btn('deleteDay',d,'삭제','small danger')+'</div></div></div>'}).join(''):empty('등록된 출역 기록이 없습니다.')}
 function supportPreview(){$('supportPreview').textContent=money(Math.round(Math.max(0,num($('supportRate').value))))}
