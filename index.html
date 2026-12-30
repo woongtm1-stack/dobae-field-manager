@@ -92,6 +92,15 @@
 .member-controls{min-width:185px}.member-controls .row{margin-top:8px}
 #tabs button[data-tab="members"]{--tab-bg:#d9f2ec;--tab-ink:#12675a;--tab-border:#a9d7ca;--tab-active:#12675a}
 #syncWarning{border:1px solid #f0b7b7;background:#fff1f1}
+
+.support-share-button{background:#fee500!important;color:#332700!important;border:1px solid #e7cf00!important;font-weight:750}
+#supportShareDialog{width:min(640px,calc(100% - 24px));max-height:85dvh;overflow:auto}
+#supportShareDialog h2{overflow-wrap:anywhere}
+#supportShareImages{display:grid;gap:16px;margin-top:12px}
+.support-share-page{border:1px solid #dbe5ef;border-radius:9px;overflow:hidden;background:#f5f8fc;padding:8px}
+.support-share-page img{display:block;width:100%;height:auto;background:white}
+.support-share-download{display:block;text-decoration:none;text-align:center;background:white;color:#254e84;border:1px solid #cdd9e9;border-radius:8px;padding:10px;font-weight:700;margin-top:8px}
+#sendSupportShare{width:100%;margin:8px 0 0}
 </style></head>
 <body><header><div class="head"><div><h1>신축 도배 현장관리</h1><p>출역 · 타팀 지원 · 인건비 · 경비 · 정산</p></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:7px"><div class="saved" id="saveStatus">서버 연결</div><button type="button" id="installApp" class="small" style="background:#ffffff20;color:white;border:1px solid #ffffff40" hidden>앱 설치</button></div></div></header>
 <div id="loginArea" class="auth-wrap"><section class="card auth-card">
@@ -119,7 +128,7 @@
 <section class="card panel" id="settlement" hidden><h2>공사비 및 정산</h2><form id="contractForm" class="formbox"><label for="contractAmount">계약금액 (원)</label><div class="row"><input id="contractAmount" type="number" min="0" step="1" inputmode="numeric" placeholder="총 계약금액"><button class="primary">저장</button></div></form><div class="line"></div><h3>입금 · 중간정산 등록</h3><form id="paymentForm" class="formbox"><div class="grid"><div class="field"><label for="paymentDate">입금 날짜</label><input id="paymentDate" type="date" required></div><div class="field"><label for="paymentAmount">입금 금액 (원)</label><input id="paymentAmount" type="number" min="1" step="1" inputmode="numeric" required placeholder="예: 1000000"></div><div class="field span2"><label for="paymentMemo">내용</label><input id="paymentMemo" placeholder="예: 1차 중간정산"></div></div><div class="row"><button class="primary" style="width:100%">+ 입금 등록</button></div></form><div class="sectionhead" style="margin-top:20px"><h3>입금 내역</h3></div><div id="paymentList" class="records" aria-label="입금 내역"></div><div class="line"></div><button id="printBtn" style="width:100%">현장 정산 내역 인쇄 / PDF 저장</button></section>
 <section class="card panel" id="receivables" hidden><div class="sectionhead"><h2>받을 돈 메모</h2><span class="sitebadge">전체 현장 공통</span></div><div class="grid receivable-summary" id="receivableTotals"></div><form class="formbox receivable-form" id="receivableForm" novalidate><h3>받을 돈 등록</h3><div class="grid"><div class="field"><label for="receivableDate">날짜</label><input type="date" id="receivableDate" required></div><div class="field"><label for="receivableName">받을 사람 / 업체명</label><input id="receivableName" list="receivableNames" placeholder="예: 김반장" required><datalist id="receivableNames"></datalist></div><div class="field span2"><label for="receivableAmount">금액 (원)</label><input type="text" id="receivableAmount" inputmode="numeric" autocomplete="off" placeholder="예: 250,000" required></div><div class="field span2"><label for="receivableMemo">메모</label><textarea id="receivableMemo" placeholder="선택 입력"></textarea></div></div><div class="row"><button type="submit" class="primary" style="width:100%">+ 등록</button></div><p id="receivableFeedback" class="receivable-feedback" role="status" aria-live="polite" hidden></p></form><div class="sectionhead"><h3>받을 돈 기록</h3><select id="receivableFilter" aria-label="입금 여부 필터" style="width:auto;max-width:160px"><option value="all">전체</option><option value="unpaid">미수만 보기</option><option value="paid">받은 돈만 보기</option></select></div><div class="records" id="receivableList"></div><p class="muted">현장 선택과 관계없이 한곳에서 관리하며, 기존 인건비·경비·공사비용 집계에는 반영되지 않습니다.</p></section>
 <section class="card panel" id="members" hidden><div class="sectionhead"><h2>회원관리</h2><button id="refreshMembers" type="button" class="small secondary">새로고침</button></div><p class="muted">반장 / 일반 직원 등급을 지정하고 승인하거나 사용을 중지할 수 있습니다.</p><div id="memberList"></div></section><section class="card noprint" id="adminLegacy" hidden><h2>기존 휴대폰 기록 가져오기</h2><p class="muted" style="margin:0 0 12px">이 기기에 저장된 V16 현장 기록을 현재 관리자 계정의 서버에 등록합니다. 기존 휴대폰 기록은 지우지 않습니다. 이미 서버에 기록이 있는 경우 교체되므로 먼저 백업해주세요.</p><button type="button" id="legacyImport" class="primary" style="width:100%">기존 현장 데이터 가져오기</button></section><section class="card noprint"><h2>데이터 백업</h2><div class="row"><button id="backupBtn" class="secondary" style="flex:1">백업 파일 저장</button><button id="restoreBtn" class="secondary" style="flex:1">백업 불러오기</button><input type="file" id="restoreFile" accept=".json,application/json" class="fileinput"></div><p class="muted">기기를 변경하거나 브라우저 데이터를 지우기 전에 백업 파일을 저장해주세요.</p></section><section class="card noprint"><h2>입력값 초기화</h2><p class="muted" id="resetText" style="margin:0 0 12px">현재 선택한 현장의 출역, 지원 온 작업자, 타팀 지원, 경비(식대 포함), 입금 내역을 초기화합니다. 현장명, 등록 작업자와 일당, 다른 현장 데이터 및 받을 돈 메모는 유지됩니다. 계약금액은 확인창에서 초기화 여부를 선택할 수 있습니다.</p><button type="button" id="resetSiteBtn" class="danger" style="width:100%">현재 현장 입력값 전체 초기화</button></section><section class="card noprint" id="installHelp" hidden><div class="sectionhead"><h2>휴대폰 홈 화면에 설치</h2><button class="small" id="closeInstallHelp">닫기</button></div><h3>안드로이드 (Chrome)</h3><p>브라우저 오른쪽 위 ⋮ 메뉴에서 <strong>홈 화면에 추가</strong> 또는 <strong>앱 설치</strong>를 선택하세요.</p><h3 style="margin-top:16px">아이폰 (Safari)</h3><p>하단 공유 버튼을 누르고 <strong>홈 화면에 추가</strong>를 선택하세요.</p><p class="muted">앱 로그인과 서버 저장에는 인터넷 연결이 필요합니다. 저장한 기록은 같은 계정으로 로그인해 확인할 수 있습니다.</p></section><div class="footer">신축 도배 현장관리 · V18</div>
-</main><dialog class="modal" id="resetSiteDialog" aria-labelledby="resetSiteTitle"><h2 id="resetSiteTitle">현재 현장 입력값 초기화</h2><p style="overflow-wrap:anywhere">대상 현장: <strong id="resetSiteName"></strong></p><p id="resetSiteCounts" class="muted"></p><p class="muted">현장명과 작업자·일당은 유지됩니다. 삭제된 기록은 백업 파일이 없으면 복구할 수 없습니다.</p><label data-finance style="display:flex;align-items:center;gap:8px;margin-top:16px;font-weight:500"><input type="checkbox" id="resetContract" style="width:20px;min-height:20px;flex:none"> 계약금액도 0원으로 초기화</label><button type="button" id="resetBackup" class="secondary" style="width:100%;margin-top:12px">초기화 전 백업 파일 저장</button><label style="display:flex;align-items:center;gap:8px;margin-top:16px;font-weight:500"><input type="checkbox" id="resetConfirmed" style="width:20px;min-height:20px;flex:none"> 삭제 내용을 확인했습니다.</label><div class="row"><button type="button" id="cancelResetSite" autofocus>취소</button><button type="button" id="confirmResetSite" class="danger" disabled>초기화 실행</button></div></dialog><dialog class="modal" id="supportManageDialog" style="width:min(620px,calc(100% - 28px));max-height:85dvh;overflow:auto"><div class="sectionhead"><h2 id="supportManageTitle">지원 기록 관리</h2><button id="closeSupportManage" class="small" type="button">닫기</button></div><div id="supportHistory" class="records"></div></dialog><dialog class="modal" id="editDialog"><form id="editForm"><h2 id="editTitle"></h2><div id="editFields"></div><div class="row"><button type="button" id="cancelEdit">취소</button><button class="primary">저장</button></div></form></dialog><div id="toast" class="toast" role="status" hidden></div>
+</main><dialog class="modal" id="resetSiteDialog" aria-labelledby="resetSiteTitle"><h2 id="resetSiteTitle">현재 현장 입력값 초기화</h2><p style="overflow-wrap:anywhere">대상 현장: <strong id="resetSiteName"></strong></p><p id="resetSiteCounts" class="muted"></p><p class="muted">현장명과 작업자·일당은 유지됩니다. 삭제된 기록은 백업 파일이 없으면 복구할 수 없습니다.</p><label data-finance style="display:flex;align-items:center;gap:8px;margin-top:16px;font-weight:500"><input type="checkbox" id="resetContract" style="width:20px;min-height:20px;flex:none"> 계약금액도 0원으로 초기화</label><button type="button" id="resetBackup" class="secondary" style="width:100%;margin-top:12px">초기화 전 백업 파일 저장</button><label style="display:flex;align-items:center;gap:8px;margin-top:16px;font-weight:500"><input type="checkbox" id="resetConfirmed" style="width:20px;min-height:20px;flex:none"> 삭제 내용을 확인했습니다.</label><div class="row"><button type="button" id="cancelResetSite" autofocus>취소</button><button type="button" id="confirmResetSite" class="danger" disabled>초기화 실행</button></div></dialog><dialog class="modal" id="supportShareDialog" aria-labelledby="supportShareTitle"><div class="sectionhead"><h2 id="supportShareTitle">반장별 정산표</h2><button type="button" id="closeSupportShare" class="small">닫기</button></div><p class="muted" id="supportShareMessage" role="status"></p><button id="sendSupportShare" type="button" class="support-share-button" disabled>카톡으로 보내기 / 공유</button><div id="supportShareImages"></div></dialog><dialog class="modal" id="supportManageDialog" style="width:min(620px,calc(100% - 28px));max-height:85dvh;overflow:auto"><div class="sectionhead"><h2 id="supportManageTitle">지원 기록 관리</h2><button id="closeSupportManage" class="small" type="button">닫기</button></div><div id="supportHistory" class="records"></div></dialog><dialog class="modal" id="editDialog"><form id="editForm"><h2 id="editTitle"></h2><div id="editFields"></div><div class="row"><button type="button" id="cancelEdit">취소</button><button class="primary">저장</button></div></form></dialog><div id="toast" class="toast" role="status" hidden></div>
 <script>
 'use strict';
 const Membership=(()=>{
@@ -505,7 +514,95 @@ function supportPreview(){$('supportPreview').textContent=money(Math.round(Math.
 function renderSupport(){const s=site(),m=$('supportMonth').value||'all',months=[...new Set(s.support.map(x=>x.date.slice(0,7)))].sort().reverse();$('supportTeamList').innerHTML=[...new Set(s.support.map(x=>x.team))].sort((a,b)=>a.localeCompare(b,'ko')).map(t=>'<option value="'+esc(t)+'"></option>').join('');$('supportWorkerList').innerHTML=s.workers.filter(x=>!x.archived).map(w=>'<option value="'+esc(w.name)+'"></option>').join('');$('supportMonth').innerHTML='<option value="all">전체 기간</option>'+months.map(x=>'<option value="'+esc(x)+'">'+esc(x.replace('-','년 ')+'월')+'</option>').join('');$('supportMonth').value=months.includes(m)?m:'all';renderSupportHistory();supportPreview()}
 function renderSupportHistory(){const s=site(),m=$('supportMonth').value,arr=s.support.filter(x=>m==='all'||x.date.startsWith(m)).sort((a,b)=>b.date.localeCompare(a.date));const all=wages(arr),received=wages(arr.filter(x=>x.received===true));$('supportTotals').innerHTML=metric('지원비 합계',money(all),'blue')+metric('받은 금액',money(received),'green')+metric('미수금',money(all-received),all-received>0?'red':'green');renderSupportTeams(arr);if($('supportManageDialog').open)renderSupportManage()}
 function renderSupportManage(){const m=$('supportMonth').value,arr=site().support.filter(x=>x.team===managedSupportTeam&&(m==='all'||x.date.startsWith(m))).sort((a,b)=>b.date.localeCompare(a.date));$('supportManageTitle').textContent=managedSupportTeam+' 지원 기록 관리';$('supportHistory').innerHTML=arr.length?arr.map(x=>'<div class="record"><div><b>'+esc(x.team)+' · '+esc(x.name)+'</b><p>'+esc(x.date)+(x.memo?' · '+esc(x.memo):'')+'</p></div><div class="right"><strong>'+money(Math.round(x.rate*x.units))+'</strong>'+supportStatus([x])+'<div class="inlineedit">'+btn('toggleSupport',x.id,x.received?'미수로 변경':'받음 표시',x.received?'small danger':'small secondary')+btn('editSupport',x.id)+btn('deleteSupport',x.id,'삭제','small danger')+'</div></div></div>').join(''):empty('등록된 타팀 지원 기록이 없습니다.')}
-function renderSupportTeams(arr){const teams=new Map();for(const x of arr){if(!teams.has(x.team))teams.set(x.team,[]);teams.get(x.team).push(x)}$('supportTeamSummary').innerHTML=teams.size?[...teams.entries()].sort((a,b)=>a[0].localeCompare(b[0],'ko')).map(([team,rows])=>{const people=new Map();for(const x of rows){if(!people.has(x.name))people.set(x.name,[]);people.get(x.name).push(x)}const all=wages(rows),paid=wages(rows.filter(x=>x.received===true));return '<div class="support-group"><div class="support-group-head"><div><b>'+esc(team)+'</b> '+supportStatus(rows)+'<p class="muted" style="margin:3px 0 0">'+new Set(rows.map(x=>x.date)).size+'일 · '+people.size+'명</p><p class="muted" style="margin:3px 0 0">받음 '+money(paid)+' · 미수 '+money(all-paid)+'</p></div><strong>'+money(all)+'</strong></div><div class="history"><table><thead><tr><th>직원</th><th>일수</th><th>금액</th><th>미수금</th></tr></thead><tbody>'+[...people.entries()].sort((a,b)=>a[0].localeCompare(b[0],'ko')).map(([name,records])=>{const total=wages(records),due=wages(records.filter(x=>!x.received));return '<tr><td>'+esc(name)+'<br>'+supportStatus(records)+'</td><td>'+new Set(records.map(x=>x.date)).size+'일</td><td><strong>'+money(total)+'</strong></td><td class="'+(due>0?'red':'green')+'">'+money(due)+'</td></tr>'}).join('')+'</tbody></table></div><div class="support-group-actions"><span class="muted">조회기간 전체</span>'+btn('receiveTeam',team,'전체 받음','small secondary')+btn('unreceiveTeam',team,'전체 미수','small danger')+btn('manageTeam',team,'기록 수정','small')+'</div></div>'}).join(''):empty('지원 내역을 등록하면 반장별 직원 집계가 표시됩니다.')}
+/* 반장별 정산표: 조회기간과 현재 현장에 한정된 이미지, 저장 데이터 변경 없음 */
+let supportShareFiles=[],supportShareUrls=[],supportShareGeneration=0;
+function supportShareData(team){
+ const m=$('supportMonth').value||'all';
+ const rows=site().support.filter(x=>x.team===team&&(m==='all'||x.date.startsWith(m)));
+ if(!rows.length)return null;
+ const dates=rows.map(x=>x.date).sort(),people=new Map();
+ for(const x of rows){if(!people.has(x.name))people.set(x.name,[]);people.get(x.name).push(x)}
+ const entries=[...people.entries()].sort((a,b)=>a[0].localeCompare(b[0],'ko')).map(([name,records])=>({name,days:new Set(records.map(x=>x.date)).size,total:wages(records),due:wages(records.filter(x=>x.received!==true))}));
+ const total=wages(rows),received=wages(rows.filter(x=>x.received===true));
+ return {team,siteName:site().name,period:m==='all'?'전체 기간':m.replace('-','년 ')+'월',from:dates[0],to:dates.at(-1),days:new Set(dates).size,count:entries.length,entries,total,received,due:total-received};
+}
+function supportShareCanvas(data,entries,page,pages){
+ const c=document.createElement('canvas');c.width=1000;
+ const ctx=c.getContext('2d');if(!ctx)throw Error('이미지를 만들 수 없습니다.');
+ const font=(size,bold=false)=>(bold?'700 ':'400 ')+size+'px "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+ function wrap(value,max){
+  const out=[];let line='';for(const char of String(value).replace(/[\r\n]/g,' ')){if(line&&ctx.measureText(line+char).width>max){out.push(line);line=char}else line+=char}out.push(line);return out;
+ }
+ ctx.font=font(26,true);
+ const layout=entries.map(x=>{const lines=wrap(x.name,240);if(lines.length>100)throw Error('작업자 이름이 너무 깁니다.');return {...x,lines,height:Math.max(70,lines.length*34+28)}});
+ c.height=440+layout.reduce((n,x)=>n+x.height,0);
+ if(c.height>12000)throw Error('내역이 너무 깁니다. 조회 월을 선택해 주세요.');
+ const fill=(x,y,w,h,color)=>{ctx.fillStyle=color;ctx.fillRect(x,y,w,h)};
+ function label(value,x,y,size,color='#172c43',bold=false,align='left',width){ctx.font=font(size,bold);ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline='middle';if(width)ctx.fillText(String(value),x,y,width);else ctx.fillText(String(value),x,y)}
+ fill(0,0,1000,c.height,'#ffffff');fill(0,0,1000,166,'#17365a');
+ label('타팀 지원 정산서',40,36,25,'#c8d9ed',true);
+ label(data.team,40,89,45,'#ffffff',true,'left',920);
+ label(data.siteName+'  ·  '+data.period,40,136,25,'#e1eaf5',false,'left',920);
+ label('지원 기록  '+data.from+' ~ '+data.to,40,194,25,'#425c73',false,'left',920);
+ label(data.days+'일  ·  작업자 '+data.count+'명',40,230,24,'#425c73',false);
+ if(pages>1)label(page+' / '+pages,960,230,24,'#425c73',true,'right');
+ const metrics=[['총 지원비',data.total,'#eaf2fc','#245ca6'],['받은 금액',data.received,'#e8f5ee','#14724d'],['미수금',data.due,'#fff0ef','#b22f34']];
+ metrics.forEach(([name,value,bg,ink],i)=>{const x=40+i*312;fill(x,256,296,102,bg);label(name,x+16,280,23,'#41566c');label(money(value),x+16,325,30,ink,true,'left',264)});
+ fill(40,380,920,48,'#edf2f7');
+ label('작업자',56,404,24,'#43566b',true);label('일수',368,404,24,'#43566b',true,'center');label('금액',688,404,24,'#43566b',true,'right');label('미수금',944,404,24,'#43566b',true,'right');
+ let y=428;
+ for(const row of layout){
+  fill(40,y,920,row.height,'#fff');fill(40,y+row.height-1,920,1,'#dce4ed');
+  const center=y+row.height/2;
+  row.lines.forEach((line,i)=>label(line,56,center+(i-(row.lines.length-1)/2)*34,26,'#172c43',true,'left',240));
+  label(row.days+'일',368,center,25,'#172c43',false,'center',108);
+  label(money(row.total),688,center,27,'#172c43',true,'right',258);
+  label(money(row.due),944,center,27,row.due>0?'#b22f34':'#14724d',false,'right',242);
+  y+=row.height;
+ }
+ return c;
+}
+function clearSupportShare(){
+ supportShareGeneration++;
+ supportShareUrls.forEach(x=>URL.revokeObjectURL(x));supportShareUrls=[];supportShareFiles=[];
+ $('supportShareImages').replaceChildren();$('sendSupportShare').disabled=true;
+}
+$('closeSupportShare').onclick=()=>$('supportShareDialog').close();
+$('supportShareDialog').addEventListener('close',clearSupportShare);
+async function openSupportShare(team){
+ if(!canFinance||$('workspace').hidden)return;
+ const data=supportShareData(team);if(!data){toast('공유할 지원 기록이 없습니다.');return}
+ clearSupportShare();const generation=supportShareGeneration,dialog=$('supportShareDialog');
+ $('supportShareTitle').textContent=team+' 정산표';$('supportShareMessage').textContent='이미지를 만드는 중입니다.';
+ if(!dialog.open)dialog.showModal();
+ try{
+  const chunks=[];for(let i=0;i<data.entries.length;i+=30)chunks.push(data.entries.slice(i,i+30));
+  for(let i=0;i<chunks.length;i++){
+   const canvas=supportShareCanvas(data,chunks[i],i+1,chunks.length);
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+   canvas.width=canvas.height=1;
+   if(generation!==supportShareGeneration||!dialog.open||$('workspace').hidden)return;
+   if(!blob)throw Error('이미지 생성에 실패했습니다.');
+   const safeTeam=team.replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').slice(0,50)||'반장';
+   const filename=safeTeam+'_'+data.from+'_'+data.to+(chunks.length>1?'_'+(i+1):'')+'_지원정산.png';
+   const file=new File([blob],filename,{type:'image/png'}),url=URL.createObjectURL(file);
+   supportShareFiles.push(file);supportShareUrls.push(url);
+   const image=document.createElement('img');image.src=url;image.alt=team+' 정산표 '+(i+1);
+   const download=document.createElement('a');download.href=url;download.download=filename;download.className='support-share-download';download.textContent='이미지 저장'+(chunks.length>1?' ('+(i+1)+'/'+chunks.length+')':'');
+   const section=document.createElement('div');section.className='support-share-page';section.append(image,download);$('supportShareImages').append(section);
+  }
+  const canShare=!!navigator.share&&!!navigator.canShare&&navigator.canShare({files:supportShareFiles});
+  $('sendSupportShare').hidden=!canShare;$('sendSupportShare').disabled=!canShare;
+  $('supportShareMessage').textContent=canShare?'보낼 내역을 확인하고 공유 버튼을 눌러 카카오톡을 선택하세요.':'이미지를 저장한 후 카카오톡에서 해당 반장에게 보내세요.';
+ }catch(e){if(generation!==supportShareGeneration||!dialog.open)return;clearSupportShare();$('supportShareMessage').textContent=e.message||'이미지를 만들지 못했습니다. 다시 시도해 주세요.'}
+}
+$('sendSupportShare').onclick=async()=>{
+ if(!canFinance||$('workspace').hidden||!$('supportShareDialog').open||!supportShareFiles.length)return;
+ try{await navigator.share({files:supportShareFiles});}
+ catch(e){if(e.name!=='AbortError')$('supportShareMessage').textContent='직접 공유할 수 없습니다. 이미지 저장 후 카카오톡으로 보내주세요.'}
+};
+
+function renderSupportTeams(arr){const teams=new Map();for(const x of arr){if(!teams.has(x.team))teams.set(x.team,[]);teams.get(x.team).push(x)}$('supportTeamSummary').innerHTML=teams.size?[...teams.entries()].sort((a,b)=>a[0].localeCompare(b[0],'ko')).map(([team,rows])=>{const people=new Map();for(const x of rows){if(!people.has(x.name))people.set(x.name,[]);people.get(x.name).push(x)}const all=wages(rows),paid=wages(rows.filter(x=>x.received===true));return '<div class="support-group"><div class="support-group-head"><div><b>'+esc(team)+'</b> '+supportStatus(rows)+'<p class="muted" style="margin:3px 0 0">'+new Set(rows.map(x=>x.date)).size+'일 · '+people.size+'명</p><p class="muted" style="margin:3px 0 0">받음 '+money(paid)+' · 미수 '+money(all-paid)+'</p></div><strong>'+money(all)+'</strong></div><div class="history"><table><thead><tr><th>직원</th><th>일수</th><th>금액</th><th>미수금</th></tr></thead><tbody>'+[...people.entries()].sort((a,b)=>a[0].localeCompare(b[0],'ko')).map(([name,records])=>{const total=wages(records),due=wages(records.filter(x=>!x.received));return '<tr><td>'+esc(name)+'<br>'+supportStatus(records)+'</td><td>'+new Set(records.map(x=>x.date)).size+'일</td><td><strong>'+money(total)+'</strong></td><td class="'+(due>0?'red':'green')+'">'+money(due)+'</td></tr>'}).join('')+'</tbody></table></div><div class="support-group-actions"><span class="muted">조회기간 전체</span>'+btn('receiveTeam',team,'전체 받음','small secondary')+btn('unreceiveTeam',team,'전체 미수','small danger')+btn('manageTeam',team,'기록 수정','small')+(canFinance?btn('shareTeam',team,'정산표 공유','small support-share-button'):'')+'</div></div>'}).join(''):empty('지원 내역을 등록하면 반장별 직원 집계가 표시됩니다.')}
 function renderWorkers(){const s=site();const active=s.workers.filter(w=>!w.archived);$('workerList').innerHTML=active.length?active.map(w=>'<div class="record"><div><b>'+esc(w.name)+'</b><p>1공수 '+money(w.rate)+'</p></div><div class="right">'+btn('editWorker',w.id)+btn('deleteWorker',w.id,'삭제','small danger')+'</div></div>').join(''):empty('등록된 작업자가 없습니다.');const records=s.workers.map(w=>({name:w.name,archived:w.archived,arr:s.attendance.filter(a=>a.workerId===w.id)})).filter(w=>!w.archived||w.arr.length);$('workerSummary').innerHTML=records.length?'<table><thead><tr><th>이름</th><th>출역일</th><th>인건비</th></tr></thead><tbody>'+records.map(w=>'<tr><td>'+esc(w.name)+(w.archived?' (퇴사)':'')+'</td><td>'+new Set(w.arr.map(a=>a.date)).size+'일</td><td>'+money(wages(w.arr))+'</td></tr>').join('')+'</tbody></table>':empty('아직 집계할 작업자가 없습니다.')}
 function renderExpenses(){const s=site();$('expenseTotal').textContent=money(sum(s.expenses,x=>x.amount));const cats=[...new Set(s.expenses.map(x=>x.category))];$('expenseBreakdown').innerHTML=cats.map(c=>metric(c,money(sum(s.expenses.filter(x=>x.category===c),x=>x.amount)))).join('');$('expenseList').innerHTML=s.expenses.length?s.expenses.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(x=>'<div class="record"><div><b>'+esc(x.category)+'</b><p>'+esc(x.date)+(mealKnown(x)?' · '+x.mealCount+'개 × '+money(x.mealUnitPrice):'')+(x.memo?' · '+esc(x.memo):'')+'</p></div><div class="right"><strong>'+money(x.amount)+'</strong><div class="inlineedit">'+btn('editExpense',x.id)+btn('deleteExpense',x.id,'삭제','small danger')+'</div></div></div>').join(''):empty('등록된 경비가 없습니다.')}
 function mealKnown(x){return Number.isInteger(x.mealCount)&&x.mealCount>0&&Number.isInteger(x.mealUnitPrice)&&x.mealUnitPrice>0&&x.amount===x.mealCount*x.mealUnitPrice}
@@ -560,6 +657,7 @@ $('printBtn').onclick=()=>window.print();
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.tab||b.dataset.go){showTab(b.dataset.tab||b.dataset.go);return}const id=b.dataset.id,action=b.dataset.action;if(!action)return;if(!canFinance&&/Expense|Payment|Receivable/.test(action))return;const s=site();
  if(action==='editDay'){$('attDate').value=id;renderAttendance();showTab('attendance');$('attendance').scrollIntoView({behavior:'smooth',block:'start'});return}
  if(action==='deleteDay'){if(confirm(id+' 출역 기록을 삭제할까요?')){s.attendance=s.attendance.filter(a=>a.date!==id);save('삭제했습니다.')}return}
+ if(action==='shareTeam'){if(canFinance)openSupportShare(id);return}
  if(action==='manageTeam'){managedSupportTeam=id;renderSupportManage();$('supportManageDialog').showModal();return}
  if(action==='toggleSupport'){const x=s.support.find(x=>x.id===id);x.received=!x.received;save(x.received?'받음으로 표시했습니다.':'미수로 표시했습니다.');return}
  if(action==='receiveTeam'||action==='unreceiveTeam'){const m=$('supportMonth').value;s.support.filter(x=>x.team===id&&(m==='all'||x.date.startsWith(m))).forEach(x=>x.received=action==='receiveTeam');save(action==='receiveTeam'?'반장 지원비를 받음으로 표시했습니다.':'반장 지원비를 미수로 표시했습니다.');return}
