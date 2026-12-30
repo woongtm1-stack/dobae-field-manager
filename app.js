@@ -1,18 +1,177 @@
 'use strict';
-const $=id=>document.getElementById(id), key='dobae-field-manager-v1';
+const Membership=(()=>{
+ const URL_BASE='https://fffaamfsgngohtoudcwt.supabase.co';
+ const PUBLIC_KEY='sb_publishable_ucOWzB5j49xGwgZBWC2LhQ_Xw3Ulsyc';
+ const SESSION_KEY='dobae-member-v17-session';
+ const $=id=>document.getElementById(id);
+ const ROLE={admin:'관리자',foreman:'반장',employee:'일반 직원'};
+ const allowedTabs=role=>role==='admin'?['attendance','calendar','support','workers','expenses','settlement','receivables','members']:role==='foreman'?['attendance','calendar','support','workers','expenses','settlement','receivables']:role==='employee'?['attendance','calendar','support','workers']:[];
+ const hasFinance=role=>role==='admin'||role==='foreman';
+ const coreKeys=['id','name','workers','attendance','guestWorkers','support'];
+ const financeKeys=['id','contract','expenses','payments','plans','incomingSupport'];
+ const pick=(obj,keys)=>Object.fromEntries(keys.filter(k=>Object.hasOwn(obj,k)).map(k=>[k,obj[k]]));
+ const split=(db,role)=>({core:{version:1,selected:db.selected,sites:db.sites.map(s=>pick(s,coreKeys))},finance:hasFinance(role)?{sites:db.sites.map(s=>pick(s,financeKeys)),receivables:db.receivables||[]}:null});
+ const combine=(core,finance,role)=>{
+   if(core==null)return null;
+   if(!Array.isArray(core.sites))throw Error('저장된 현장 데이터 형식이 올바르지 않습니다.');
+   const fs=hasFinance(role)&&Array.isArray(finance?.sites)?finance.sites:[];
+   return {version:1,selected:core.selected,sites:core.sites.map(s=>({...{workers:[],attendance:[],guestWorkers:[],support:[],contract:0,expenses:[],payments:[],plans:[]},...pick(s,coreKeys),...(fs.find(f=>f.id===s.id)?pick(fs.find(f=>f.id===s.id),financeKeys):{})})),receivables:hasFinance(role)?finance?.receivables||[]:[]};
+ };
+ let session=null,profile=null,refreshing=null,started=false,guard=()=>false,locked=false,checkRunning=false,rememberLogin=false;
+ function authError(message,details={}){return Object.assign(Error(message),details)}
+ const message=e=>e?.message||'서버 연결을 확인해주세요.';
+ async function request(path,method='GET',body,token){
+   const headers={apikey:PUBLIC_KEY,Accept:'application/json'};
+   if(token)headers.Authorization='Bearer '+token;
+   if(body!==undefined)headers['Content-Type']='application/json';
+   let response;
+   try{response=await fetch(URL_BASE+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',signal:AbortSignal.timeout(20000)})}catch{throw authError('인터넷 연결 또는 서버 주소를 확인해주세요.',{network:true})}
+   const raw=await response.text();let result=null;try{result=raw?JSON.parse(raw):null}catch{}
+   if(!response.ok)throw authError(result?.msg||result?.message||result?.error_description||'서버 요청 실패 ('+response.status+')',{status:response.status,code:result?.code||result?.error_code});
+   return result;
+ }
+ function remember(data){
+   if(!data?.access_token||!data?.refresh_token||!(data.user?.id||session?.user?.id))throw Error('로그인 정보가 올바르지 않습니다.');
+   session={access_token:data.access_token,refresh_token:data.refresh_token,user:{id:data.user?.id||session.user.id},expires_at:Date.now()+Number(data.expires_in||3600)*1000};
+   try{sessionStorage.setItem(SESSION_KEY,JSON.stringify(session))}catch{}
+   try{if(rememberLogin)localStorage.setItem(SESSION_KEY,JSON.stringify(session));else localStorage.removeItem(SESSION_KEY)}catch{}
+ }
+ function clear(){session=null;try{sessionStorage.removeItem(SESSION_KEY)}catch{}try{localStorage.removeItem(SESSION_KEY)}catch{}}
+ async function refresh(){
+   if(!session)throw Error('다시 로그인해주세요.');
+   if(!refreshing)refreshing=request('/auth/v1/token?grant_type=refresh_token','POST',{refresh_token:session.refresh_token}).then(remember).finally(()=>refreshing=null);
+   await refreshing;
+ }
+ async function api(path,method='GET',body){
+   if(!session)throw Error('로그인해주세요.');
+   if(session.expires_at<Date.now()+60000)await refresh();
+   try{return await request(path,method,body,session.access_token)}
+   catch(e){if(e.status!==401)throw e;await refresh();return request(path,method,body,session.access_token)}
+ }
+ function rpc(name,params={}){return api('/rest/v1/rpc/'+name,'POST',params)}
+ async function getProfile(){
+   const rows=await api('/rest/v1/dobae_members?select=id,email,display_name,role,status&id=eq.'+encodeURIComponent(session.user.id));
+   if(!Array.isArray(rows)||rows.length!==1)throw Error('회원 정보가 없습니다. 관리자에게 문의해주세요.');
+   return rows[0];
+ }
+ const setNotice=(msg,ok=false)=>{$('loginNotice').textContent=msg;$('loginNotice').className='member-notice '+(ok?'ok':'error');$('loginNotice').hidden=false};
+ function showLogin(msg){
+   $('loginArea').hidden=false;$('waitArea').hidden=true;$('workspace').hidden=true;$('accountBar').hidden=true;
+   if(msg)setNotice(msg);
+ }
+ function waitScreen(msg,pending=true){
+   $('loginArea').hidden=true;$('workspace').hidden=true;$('accountBar').hidden=true;$('waitArea').hidden=false;$('waitTitle').textContent=pending?'승인 대기':'사용 중지';$('waitMessage').textContent=msg;
+   document.querySelectorAll('dialog[open]').forEach(d=>d.close());
+ }
+ function lock(msg){locked=true;waitScreen(msg,false);$('waitRefresh').textContent='다시 로그인 / 확인';}
+ async function openWorkspace(){
+   profile=await getProfile();
+   if(profile.status!=='approved'||!ROLE[profile.role]){waitScreen(profile.status==='blocked'?'관리자가 사용을 중지했습니다. 관리자에게 문의해주세요.':'관리자가 승인하면 이용할 수 있습니다.',profile.status!=='blocked');return}
+   const record=await rpc('dobae_load_workspace');
+   if(!record||!Number.isSafeInteger(Number(record.revision)))throw Error('서버 저장 설정을 확인해주세요.');
+   const data=combine(record.core,record.finance,profile.role);
+   if(started){location.reload();return}
+   startApp(data,profile.role,Number(record.revision));
+   started=true;locked=false;$('loginArea').hidden=true;$('waitArea').hidden=true;$('workspace').hidden=false;$('accountBar').hidden=false;
+   $('memberName').textContent=profile.display_name||profile.email;$('memberRole').textContent=ROLE[profile.role];
+   if(profile.role==='admin')$('memberAdminTab').hidden=false;
+ }
+ async function confirmAccess(){
+   if(!started||locked||checkRunning)return;
+   checkRunning=true;
+   try{const next=await getProfile();if(next.status!=='approved'||next.role!==profile.role)lock('사용 권한이 변경되었습니다. 다시 로그인해주세요.')}
+   catch(e){if(!e.network)lock('회원 권한을 다시 확인해야 합니다.')}
+   finally{checkRunning=false}
+ }
+ async function signOut(){
+   if(guard()&&!confirm('서버에 저장되지 않은 변경사항이 있어요. 백업하지 않고 종료할까요?'))return;
+   const old=session?.access_token;clear();if(old)try{await request('/auth/v1/logout?scope=local','POST',undefined,old)}catch{}
+   location.reload();
+ }
+ function bind(){
+   let signup=false;
+   const hash=new URLSearchParams(location.hash.slice(1));
+   if(hash.has('access_token')||hash.has('refresh_token')||hash.has('error_code')){
+     try{history.replaceState(null,'',location.pathname+location.search)}catch{}
+     clear();
+     if(hash.has('error_code'))setNotice('인증 링크가 만료됐거나 사용할 수 없습니다. 관리자에게 문의해주세요.');
+     else if(hash.get('type')==='signup')setNotice('이메일 인증을 마쳤습니다. 가입한 이메일과 비밀번호로 로그인해주세요.',true);
+   }
+   $('switchAuth').onclick=()=>{signup=!signup;$('authNameField').hidden=!signup;$('loginTitle').textContent=signup?'사용 권한 신청':'로그인';$('loginSubmit').textContent=signup?'회원가입 / 승인 신청':'로그인';$('switchAuth').textContent=signup?'이미 가입했어요 · 로그인':'처음 이용해요 · 회원가입';$('loginNotice').hidden=true};
+   $('loginForm').onsubmit=async e=>{
+     e.preventDefault();const email=$('authEmail').value.trim(),password=$('authPassword').value,display_name=$('authName').value.trim();
+     if(!email||!password||signup&&!display_name){setNotice('필수 정보를 입력해주세요.');return}
+     if(signup&&password.length<8){setNotice('비밀번호는 8자 이상으로 입력해주세요.');return}
+     $('loginSubmit').disabled=true;$('loginNotice').hidden=true;rememberLogin=$('rememberLogin').checked;
+     try{
+       if(signup){
+         const data=await request('/auth/v1/signup','POST',{email,password,data:{display_name}});
+         $('authPassword').value='';
+         if(data?.access_token){remember(data);await openWorkspace()}
+         else setNotice('가입 요청을 보냈습니다. 이메일 확인 후 로그인하고 관리자 승인을 기다려주세요.',true);
+       }else{
+         remember(await request('/auth/v1/token?grant_type=password','POST',{email,password}));
+         $('authPassword').value='';await openWorkspace();
+       }
+     }catch(e){setNotice(message(e));if(!signup&&e.status===400)setNotice('이메일 또는 비밀번호를 확인해주세요. 이메일 인증이 필요한 계정일 수도 있습니다.')}
+     finally{$('loginSubmit').disabled=false}
+   };
+   $('accountLogout').onclick=signOut;$('waitLogout').onclick=signOut;
+   $('waitRefresh').onclick=async()=>{if(started){if(guard()&&!confirm('저장되지 않은 변경사항이 있어요. 새로 열까요?'))return;location.reload();return}try{await openWorkspace()}catch(e){$('waitMessage').textContent=message(e)}};
+   document.addEventListener('visibilitychange',()=>{if(!document.hidden)confirmAccess()});
+   window.addEventListener('focus',confirmAccess);setInterval(confirmAccess,45000);
+   try{const persisted=localStorage.getItem(SESSION_KEY);const tab=sessionStorage.getItem(SESSION_KEY);rememberLogin=!!persisted;session=JSON.parse(persisted||tab||'null');if(!session?.access_token)session=null;$('rememberLogin').checked=rememberLogin}catch{session=null}
+   window.addEventListener('storage',e=>{if(e.key!==SESSION_KEY||!rememberLogin)return;if(!e.newValue){session=null;if(started)lock('다른 창에서 로그아웃했습니다. 다시 로그인해주세요.');return}try{const next=JSON.parse(e.newValue);if(session?.user?.id===next.user?.id)session=next;else if(started)lock('다른 창에서 로그인 계정이 변경되었습니다.')}catch{}});
+   if(session)openWorkspace().catch(e=>{clear();showLogin(message(e))});
+ }
+ async function save(db,rev,role){
+   if(locked||profile?.status!=='approved'||profile?.role!==role)throw Error('사용 권한을 확인해주세요.');
+   const payload=split(db,role);
+   return rpc('dobae_save_workspace',{expected_revision:rev,core_data:payload.core,finance_data:payload.finance});
+ }
+ return {bind,allowedTabs,hasFinance,split,combine,save,rpc,api,confirmAccess,setGuard:fn=>guard=fn,roleLabel:r=>ROLE[r]||r};
+})();
+
+function startApp(initial,role,revision){
+'use strict';
+const $=id=>document.getElementById(id), canFinance=Membership.hasFinance(role), allowed=Membership.allowedTabs(role);
 const uid=()=>crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2);
 const today=()=>{const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(p=>[p.type,p.value]));return parts.year+'-'+parts.month+'-'+parts.day};
 const num=v=>Number(v)||0, money=v=>Math.round(v).toLocaleString('ko-KR')+'원', count=v=>Number(v.toFixed(2)).toLocaleString('ko-KR');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const makeSite=name=>({id:uid(),name,workers:[],attendance:[],guestWorkers:[],support:[],plans:[],expenses:[],payments:[],contract:0});
 const fresh=()=>{const s=makeSite('새 현장');return {version:1,selected:s.id,sites:[s],receivables:[]}};
-let db=fresh();try{let v=JSON.parse(localStorage.getItem(key));if(v&&valid(v))db=normalize(v);}catch{}
+let db=initial?normalize(initial):fresh();if(!valid(db))throw Error('서버 현장 데이터 형식이 올바르지 않습니다. 기존 데이터를 보호하기 위해 열지 않았습니다.');
 function normalize(v){v.receivables??=[];v.sites.forEach(s=>{s.support??=[];s.guestWorkers??=[];s.support.forEach(x=>{x.received??=false})});return v}
 let managedSupportTeam=null,editSave=null;
 let paymentEditing=null,paymentDeleting=null;
 let site=()=>db.sites.find(s=>s.id===db.selected)||db.sites[0], currentTab='attendance', timer, editHandler;
 function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,2400)}
-function save(msg){try{localStorage.setItem(key,JSON.stringify(db));$('saveStatus').textContent='자동 저장';if(msg)toast(msg)}catch{$('saveStatus').textContent='저장 실패';toast('저장 공간을 확인하고 백업해주세요.')}render()}
+let pending=null,saving=null;
+Membership.setGuard(()=>!!pending||!!saving);
+window.addEventListener('beforeunload',e=>{if(pending||saving){e.preventDefault();e.returnValue='';}});
+function persist(){
+ pending=JSON.parse(JSON.stringify(db));
+ $('saveStatus').textContent='서버 저장 중';$('syncWarning').hidden=true;
+ if(!saving)saving=flush().finally(()=>saving=null);
+ return saving;
+}
+async function flush(){
+ while(pending){
+   const snapshot=pending;pending=null;
+   try{revision=Number(await Membership.save(snapshot,revision,role));if(!Number.isSafeInteger(revision))throw Error('저장 결과가 올바르지 않습니다.')}
+   catch(e){
+     if(!pending)pending=snapshot;
+     $('saveStatus').textContent='미저장';$('syncWarning').hidden=false;
+     $('syncMessage').textContent=e.code==='40001'?'다른 기기에서 데이터가 변경됐습니다. 현재 내역을 백업한 뒤 다시 로그인해주세요.':'서버 저장 실패: '+(e.message||'연결을 확인해주세요.')+' · 백업 또는 재시도해주세요.';
+     if(e.code==='40001')$('retrySave').disabled=true;
+     Membership.confirmAccess();return false;
+   }
+ }
+ $('saveStatus').textContent='서버 저장 완료';$('syncWarning').hidden=true;return true;
+}
+$('retrySave').onclick=()=>{if(!saving&&pending){$('saveStatus').textContent='서버 저장 중';saving=flush().finally(()=>saving=null)}};
+function save(msg){render();const done=persist();if(msg)done.then(ok=>{if(ok)toast(msg)});return done}
 const sum=(a,f)=>a.reduce((n,x)=>n+f(x),0), wages=a=>sum(a,x=>Math.round(x.rate*x.units));
 const calc=s=>{const labor=wages(s.attendance)+guestTotal(s.guestWorkers||[]),expenses=sum(s.expenses,x=>x.amount),paid=sum(s.payments,x=>x.amount),units=sum(s.attendance,x=>x.units),total=sum(s.plans,x=>x.total),done=sum(s.plans,x=>x.done),planAmount=sum(s.plans,x=>x.total*x.price);return {labor,expenses,paid,units,total,done,planAmount,profit:s.contract-labor-expenses,remaining:s.contract-paid}};
 function guestTotal(rows){return sum(rows,x=>x.amount)}
@@ -28,11 +187,11 @@ function empty(t){return '<div class="empty">'+esc(t)+'</div>'}
 function btn(action,id,label='수정',cls='small'){return '<button type="button" class="'+cls+'" data-action="'+action+'" data-id="'+esc(id)+'">'+label+'</button>'}
 function render(){
  const s=site(),c=calc(s);$('siteSelect').innerHTML=db.sites.map(x=>'<option value="'+esc(x.id)+'"'+(x.id===s.id?' selected':'')+'>'+esc(x.name)+'</option>').join('');$('siteCount').textContent=db.sites.length+'개 현장';$('currentSite').textContent=s.name;
- $('metrics').innerHTML=metric('누적 인건비 (지원 온 작업자 포함)',money(c.labor),'blue')+metric('누적 경비',money(c.expenses))+metric('누적 총금액',money(c.labor+c.expenses),'blue');
- $('supportOverview').innerHTML=metric('총공사비',money(s.contract),'blue')+metric('받은기성',money(c.paid),'green')+metric('남은기성',money(c.remaining),c.remaining>0?'red':'green')+metric('현장 순수익',money(c.paid-c.labor-c.expenses),c.paid-c.labor-c.expenses>=0?'blue':'red');
- renderAttendance();renderSupport();renderWorkers();renderExpenses();renderMeals();renderSettlement();renderCalendar();renderReceivables();
+ $('metrics').innerHTML=canFinance?metric('누적 인건비 (지원 온 작업자 포함)',money(c.labor),'blue')+metric('누적 경비',money(c.expenses))+metric('누적 총금액',money(c.labor+c.expenses),'blue'):metric('누적 인건비',money(c.labor),'blue');
+ $('supportOverview').innerHTML=canFinance?metric('총공사비',money(s.contract),'blue')+metric('받은기성',money(c.paid),'green')+metric('남은기성',money(c.remaining),c.remaining>0?'red':'green')+metric('현장 순수익',money(c.paid-c.labor-c.expenses),c.paid-c.labor-c.expenses>=0?'blue':'red'):'';
+ renderAttendance();renderSupport();renderWorkers();renderCalendar();if(canFinance){renderExpenses();renderMeals();renderSettlement();renderReceivables();}
 }
-function showTab(tab){currentTab=tab;document.querySelectorAll('.panel').forEach(p=>p.hidden=p.id!==tab);document.querySelectorAll('#tabs button').forEach(b=>{b.classList.toggle('active',b.dataset.tab===tab);b.setAttribute('aria-pressed',b.dataset.tab===tab)});}
+function showTab(tab){if(!allowed.includes(tab))return;currentTab=tab;document.querySelectorAll('.panel').forEach(p=>p.hidden=p.id!==tab);document.querySelectorAll('#tabs button').forEach(b=>{b.classList.toggle('active',b.dataset.tab===tab);b.setAttribute('aria-pressed',b.dataset.tab===tab)});if(tab==='members')loadMembers();}
 function renderAttendance(){
  const s=site(),date=$('attDate').value||today(),old=s.attendance.filter(a=>a.date===date);
  const workers=s.workers.filter(w=>!w.archived||old.some(a=>a.workerId===w.id));
@@ -151,21 +310,18 @@ function parseReceivableAmount(value){
 $('receivableDate').value=today();
 $('receivableFilter').onchange=renderReceivables;
 for(const id of ['receivableDate','receivableName','receivableAmount','receivableMemo'])$(id).addEventListener('input',()=>{$('receivableFeedback').hidden=true});
-form('receivableForm',()=>{
+form('receivableForm',()=>{if(!canFinance)return;
  const date=$('receivableDate').value,name=$('receivableName').value.trim(),amount=parseReceivableAmount($('receivableAmount').value);
  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){receivableFeedback('날짜를 선택해주세요.');return}
  if(!name){receivableFeedback('받을 사람 또는 업체명을 입력해주세요.');return}
  if(!validReceivable(date,name,amount)){receivableFeedback('금액을 숫자로 입력해주세요. 예: 250000 또는 250,000');return}
  const record={id:uid(),date,name,amount,memo:$('receivableMemo').value.trim(),received:false};
- const next={...db,receivables:[...db.receivables,record]};
- try{localStorage.setItem(key,JSON.stringify(next))}catch{receivableFeedback('저장하지 못했습니다. 백업 후 저장 공간을 확인해주세요.');$('saveStatus').textContent='저장 실패';return}
- db=next;
- $('saveStatus').textContent='자동 저장';
+ db.receivables.push(record);
  $('receivableName').value='';$('receivableAmount').value='';$('receivableMemo').value='';
- $('receivableFilter').value='all';
- renderReceivables();
- receivableFeedback(name+' · '+money(amount)+' 등록 완료',true);
- toast('받을 돈을 등록했습니다.');
+ $('receivableFilter').value='all';renderReceivables();
+ receivableFeedback('서버에 등록 중입니다.',true);
+ persist().then(ok=>receivableFeedback(ok?name+' · '+money(amount)+' 등록 완료':'등록 내역이 아직 서버에 저장되지 않았습니다. 위의 재시도 버튼을 확인해주세요.',ok));
+
 });
 function supportPreview(){$('supportPreview').textContent=money(Math.round(Math.max(0,num($('supportRate').value))))}
 function renderSupport(){const s=site(),m=$('supportMonth').value||'all',months=[...new Set(s.support.map(x=>x.date.slice(0,7)))].sort().reverse();$('supportTeamList').innerHTML=[...new Set(s.support.map(x=>x.team))].sort((a,b)=>a.localeCompare(b,'ko')).map(t=>'<option value="'+esc(t)+'"></option>').join('');$('supportWorkerList').innerHTML=s.workers.filter(x=>!x.archived).map(w=>'<option value="'+esc(w.name)+'"></option>').join('');$('supportMonth').innerHTML='<option value="all">전체 기간</option>'+months.map(x=>'<option value="'+esc(x)+'">'+esc(x.replace('-','년 ')+'월')+'</option>').join('');$('supportMonth').value=months.includes(m)?m:'all';renderSupportHistory();supportPreview()}
@@ -215,15 +371,15 @@ $('supportWorker').onchange=()=>{const w=site().workers.find(x=>!x.archived&&x.n
 form('supportForm',()=>{const team=$('supportTeam').value.trim(),name=$('supportWorker').value.trim();if(!team||!name){toast('지원팀과 작업자 이름을 입력해주세요.');return}site().support.push({id:uid(),date:$('supportDate').value,team,name,units:1,rate:num($('supportRate').value),received:$('supportReceived').value==='true',memo:$('supportMemo').value.trim()});$('supportWorker').value='';$('supportReceived').value='false';$('supportRate').value='';$('supportMemo').value='';save('타팀 지원을 등록했습니다.')});
 form('workerForm',f=>{const name=$('workerName').value.trim();if(!name)return;site().workers.push({id:uid(),name,rate:num($('workerRate').value),archived:false});f.reset();save('작업자를 추가했습니다.')});
 $('expenseCategory').onchange=updateExpenseMeal;$('expenseMealCount').oninput=updateExpenseMeal;$('expenseMealUnit').oninput=updateExpenseMeal;updateExpenseMeal();
-form('expenseForm',f=>{const category=$('expenseCategory').value,isMeal=category==='식대',qty=num($('expenseMealCount').value),unit=num($('expenseMealUnit').value);const amount=isMeal?qty*unit:num($('expenseAmount').value);if(!Number.isSafeInteger(amount)||amount<=0){toast('금액 또는 식사 개수와 단가를 확인해주세요.');return}const x={id:uid(),date:$('expenseDate').value,category,amount,memo:$('expenseMemo').value.trim()};if(isMeal){x.mealCount=qty;x.mealUnitPrice=unit}site().expenses.push(x);$('expenseAmount').value='';$('expenseMealCount').value='';$('expenseMemo').value='';updateExpenseMeal();save('경비를 등록했습니다.')});
+form('expenseForm',f=>{if(!canFinance)return;const category=$('expenseCategory').value,isMeal=category==='식대',qty=num($('expenseMealCount').value),unit=num($('expenseMealUnit').value);const amount=isMeal?qty*unit:num($('expenseAmount').value);if(!Number.isSafeInteger(amount)||amount<=0){toast('금액 또는 식사 개수와 단가를 확인해주세요.');return}const x={id:uid(),date:$('expenseDate').value,category,amount,memo:$('expenseMemo').value.trim()};if(isMeal){x.mealCount=qty;x.mealUnitPrice=unit}site().expenses.push(x);$('expenseAmount').value='';$('expenseMealCount').value='';$('expenseMemo').value='';updateExpenseMeal();save('경비를 등록했습니다.')});
 $('mealMonth').onchange=()=>{$('mealCopyText').hidden=true;renderMealHistory()};
 $('copyMeals').onclick=copyMealText;
 $('shareMeals').onclick=async()=>{if(navigator.share){try{await navigator.share({title:'식대 정산',text:mealText()});return}catch(e){if(e.name==='AbortError')return}}await copyMealText()};
-form('contractForm',()=>{site().contract=num($('contractAmount').value);save('계약금액을 저장했습니다.')});
-$('paymentList').addEventListener('submit',e=>{const f=e.target.closest('form[data-payment-edit]');if(!f)return;e.preventDefault();const x=site().payments.find(x=>x.id===f.dataset.paymentEdit);if(!x){toast('수정할 입금 내역이 없습니다.');return}const d=Object.fromEntries(new FormData(f));if(!f.checkValidity()||!d.date||num(d.amount)<=0)return;Object.assign(x,{date:d.date,amount:num(d.amount),memo:d.memo.trim()});paymentEditing=null;paymentDeleting=null;save('입금 내역을 수정했습니다.')});
-form('paymentForm',()=>{site().payments.push({id:uid(),date:$('paymentDate').value,amount:num($('paymentAmount').value),memo:$('paymentMemo').value.trim()});$('paymentAmount').value='';$('paymentMemo').value='';save('입금 내역을 등록했습니다.')});
+form('contractForm',()=>{if(!canFinance)return;site().contract=num($('contractAmount').value);save('계약금액을 저장했습니다.')});
+$('paymentList').addEventListener('submit',e=>{if(!canFinance)return;const f=e.target.closest('form[data-payment-edit]');if(!f)return;e.preventDefault();const x=site().payments.find(x=>x.id===f.dataset.paymentEdit);if(!x){toast('수정할 입금 내역이 없습니다.');return}const d=Object.fromEntries(new FormData(f));if(!f.checkValidity()||!d.date||num(d.amount)<=0)return;Object.assign(x,{date:d.date,amount:num(d.amount),memo:d.memo.trim()});paymentEditing=null;paymentDeleting=null;save('입금 내역을 수정했습니다.')});
+form('paymentForm',()=>{if(!canFinance)return;site().payments.push({id:uid(),date:$('paymentDate').value,amount:num($('paymentAmount').value),memo:$('paymentMemo').value.trim()});$('paymentAmount').value='';$('paymentMemo').value='';save('입금 내역을 등록했습니다.')});
 $('printBtn').onclick=()=>window.print();
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.tab||b.dataset.go){showTab(b.dataset.tab||b.dataset.go);return}const id=b.dataset.id,action=b.dataset.action;if(!action)return;const s=site();
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.tab||b.dataset.go){showTab(b.dataset.tab||b.dataset.go);return}const id=b.dataset.id,action=b.dataset.action;if(!action)return;if(!canFinance&&/Expense|Payment|Receivable/.test(action))return;const s=site();
  if(action==='editDay'){$('attDate').value=id;renderAttendance();showTab('attendance');$('attendance').scrollIntoView({behavior:'smooth',block:'start'});return}
  if(action==='deleteDay'){if(confirm(id+' 출역 기록을 삭제할까요?')){s.attendance=s.attendance.filter(a=>a.date!==id);save('삭제했습니다.')}return}
  if(action==='manageTeam'){managedSupportTeam=id;renderSupportManage();$('supportManageDialog').showModal();return}
@@ -261,14 +417,14 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 function valid(v){const st=x=>typeof x==='string'&&x.length>0,nn=x=>typeof x==='number'&&Number.isFinite(x)&&x>=0,date=x=>st(x)&&/^\d{4}-\d{2}-\d{2}$/.test(x),ids=x=>x.every(y=>st(y.id))&&new Set(x.map(y=>y.id)).size===x.length;return v&&v.version===1&&Array.isArray(v.sites)&&v.sites.length>0&&ids(v.sites)&&v.sites.some(s=>s.id===v.selected)&&(v.receivables===undefined||(Array.isArray(v.receivables)&&ids(v.receivables)&&v.receivables.every(x=>validReceivable(x.date,x.name,x.amount)&&typeof x.memo==='string'&&typeof x.received==='boolean')))&&v.sites.every(s=>st(s.name)&&nn(s.contract)&&['workers','attendance','plans','expenses','payments'].every(k=>Array.isArray(s[k])&&ids(s[k]))&&(s.support===undefined||(Array.isArray(s.support)&&ids(s.support)&&s.support.every(x=>date(x.date)&&st(x.team)&&st(x.name)&&nn(x.units)&&x.units>0&&nn(x.rate)&&(x.received===undefined||typeof x.received==='boolean')&&typeof x.memo==='string')))&&(s.guestWorkers===undefined||(Array.isArray(s.guestWorkers)&&ids(s.guestWorkers)&&s.guestWorkers.every(x=>validGuest(x.date,x.name,x.amount)&&(x.team===undefined||typeof x.team==='string')&&typeof x.memo==='string')))&&s.workers.every(w=>st(w.name)&&nn(w.rate))&&s.attendance.every(a=>st(a.workerId)&&s.workers.some(w=>w.id===a.workerId)&&st(a.name)&&date(a.date)&&nn(a.units)&&nn(a.rate))&&s.plans.every(p=>st(p.name)&&nn(p.total)&&p.total>0&&nn(p.done)&&p.done<=p.total&&nn(p.price))&&s.expenses.every(e=>date(e.date)&&st(e.category)&&nn(e.amount)&&typeof e.memo==='string')&&s.payments.every(p=>date(p.date)&&nn(p.amount)&&typeof p.memo==='string'))}
 $('backupBtn').onclick=()=>{const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='도배현장관리-백업-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('백업 파일 저장을 시작했습니다.')};
 $('restoreBtn').onclick=()=>$('restoreFile').click();
-$('restoreFile').onchange=async e=>{let f=e.target.files[0];e.target.value='';if(!f)return;try{let v=JSON.parse(await f.text());if(!valid(v))throw Error();if(!confirm('백업 데이터로 현재 모든 현장 기록과 받을 돈 메모를 교체할까요? 기존 데이터는 먼저 백업해주세요.'))return;db=normalize(v);save('백업을 불러왔습니다.')}catch{toast('올바른 현장관리 백업 파일인지 확인해주세요.')}};
+$('restoreFile').onchange=async e=>{let f=e.target.files[0];e.target.value='';if(!f)return;try{let v=JSON.parse(await f.text());if(!valid(v))throw Error();if(!confirm('이 백업 파일을 현재 로그인 계정의 서버에 저장하고 기존 서버 기록을 교체할까요? 기존 데이터를 먼저 백업해주세요.'))return;db=normalize(canFinance?v:Membership.combine(Membership.split(v,'employee').core,null,'employee'));save('백업을 불러왔습니다.')}catch{toast('올바른 현장관리 백업 파일인지 확인해주세요.')}};
 // Reset only the selected site's records, preserving the existing storage schema.
 let resetTargetId=null;
 $('resetSiteBtn').onclick=()=>{
  const s=site();
  resetTargetId=s.id;
  $('resetSiteName').textContent=s.name;
- $('resetSiteCounts').textContent='출역 '+s.attendance.length+'건 · 지원 온 작업자 '+s.guestWorkers.length+'건 · 타팀 지원 '+s.support.length+'건 · 경비 '+s.expenses.length+'건 · 입금 '+s.payments.length+'건';
+ $('resetSiteCounts').textContent='출역 '+s.attendance.length+'건 · 지원 온 작업자 '+s.guestWorkers.length+'건 · 타팀 지원 '+s.support.length+'건'+(canFinance?' · 경비 '+s.expenses.length+'건 · 입금 '+s.payments.length+'건':'');
  if(Array.isArray(s.incomingSupport)&&s.incomingSupport.length)$('resetSiteCounts').textContent+=' · 이전 지원 온 기록 '+s.incomingSupport.length+'건';
  $('resetContract').checked=false;
  $('resetConfirmed').checked=false;
@@ -283,10 +439,9 @@ $('confirmResetSite').onclick=()=>{
  if(!$('resetConfirmed').checked||!resetTargetId||db.selected!==resetTargetId)return;
  const next=JSON.parse(JSON.stringify(db)),target=next.sites.find(s=>s.id===resetTargetId);
  if(!target)return;
- for(const k of ['attendance','guestWorkers','support','plans','expenses','payments'])target[k]=[];
- if(Array.isArray(target.incomingSupport))target.incomingSupport=[];
- if($('resetContract').checked)target.contract=0;
- try{localStorage.setItem(key,JSON.stringify(next))}catch{toast('초기화 실패: 저장 공간을 확인해주세요. 기존 기록은 유지됩니다.');return}
+ for(const k of (canFinance?['attendance','guestWorkers','support','plans','expenses','payments']:['attendance','guestWorkers','support']))target[k]=[];
+ if(canFinance&&Array.isArray(target.incomingSupport))target.incomingSupport=[];
+ if(canFinance&&$('resetContract').checked)target.contract=0;
  db=next;
  paymentEditing=null;paymentDeleting=null;managedSupportTeam=null;editHandler=null;editSave=null;
  for(const id of ['supportForm','guestForm','expenseForm','paymentForm'])$(id).reset();
@@ -294,10 +449,48 @@ $('confirmResetSite').onclick=()=>{
  updateExpenseMeal();
  $('mealCopyText').value='';
  $('resetSiteDialog').close();
- $('saveStatus').textContent='자동 저장';
- render();
- toast('현재 현장 입력값을 초기화했습니다.');
+ save('현재 현장 입력값을 초기화했습니다.');
 };
+document.querySelectorAll('#tabs button[data-tab]').forEach(b=>b.hidden=!allowed.includes(b.dataset.tab));
+document.querySelectorAll('[data-finance]').forEach(e=>e.hidden=!canFinance);
+if(!canFinance){$('resetText').textContent='현재 현장의 출역, 지원 온 작업자, 타팀 지원 기록을 초기화합니다. 작업자와 다른 현장은 유지됩니다.';$('metrics').style.gridTemplateColumns='1fr';}
+$('adminLegacy').hidden=true;
+if(role==='admin'){
+ try{if(localStorage.getItem('dobae-field-manager-v1'))$('adminLegacy').hidden=false}catch{}
+}
+$('legacyImport').onclick=async()=>{
+ if(role!=='admin')return;
+ if(pending||saving){toast('현재 서버 저장이 끝난 후 가져와 주세요.');return}
+ try{
+  const raw=localStorage.getItem('dobae-field-manager-v1');
+  if(!raw)throw Error('이 기기의 기존 기록이 없습니다. 기존 앱 백업 파일을 불러와주세요.');
+  const previous=JSON.parse(raw);
+  if(!valid(previous))throw Error('기존 기록 형식을 확인해주세요. 백업 파일을 이용해주세요.');
+  if(!confirm('이 기기에 있던 기존 현장 '+previous.sites.length+'개와 모든 관련 기록을 현재 관리자 계정의 서버로 옮길까요? 이미 서버에 저장한 현장 기록은 이 데이터로 교체됩니다. 기존 휴대폰 데이터는 지우지 않습니다.'))return;
+  db=normalize(previous);
+  const ok=await save('기존 현장 기록을 서버에 저장했습니다.');
+  if(ok){$('adminLegacy').hidden=true}
+ }catch(e){toast(e.message||'기록을 가져올 수 없습니다.')}
+};
+let memberLoading=false;
+async function loadMembers(){
+ if(role!=='admin'||memberLoading)return;
+ memberLoading=true;$('memberList').textContent='회원 목록 불러오는 중…';
+ try{
+  const rows=await Membership.api('/rest/v1/dobae_members?select=id,email,display_name,role,status,created_at&order=created_at.desc');
+  $('memberList').innerHTML=rows.length?rows.map(m=>'<div class="member-item"><div><strong>'+esc(m.display_name||m.email)+'</strong><p class="muted">'+esc(m.email)+'</p><span class="member-tag '+esc(m.status)+'">'+esc(({pending:'승인 대기',approved:'승인 완료',blocked:'사용 중지'})[m.status]||m.status)+'</span></div>'+(m.role==='admin'?'<span class="member-tag approved">관리자</span>':'<div class="member-controls"><label for="role-'+esc(m.id)+'">회원 등급</label><select id="role-'+esc(m.id)+'"><option value="employee"'+(m.role==='employee'?' selected':'')+'>일반 직원</option><option value="foreman"'+(m.role==='foreman'?' selected':'')+'>반장</option></select><div class="row"><button type="button" data-member-id="'+esc(m.id)+'" data-member-status="approved" class="primary small">승인 / 변경</button><button type="button" data-member-id="'+esc(m.id)+'" data-member-status="blocked" class="danger small">사용 중지</button></div></div>')+'</div>').join(''):empty('가입한 회원이 없습니다.');
+ }catch(e){$('memberList').textContent='회원 목록을 가져오지 못했습니다: '+e.message}
+ finally{memberLoading=false}
+}
+$('refreshMembers').onclick=loadMembers;
+$('memberList').addEventListener('click',async e=>{
+ const b=e.target.closest('button[data-member-id]');if(!b||role!=='admin')return;
+ const id=b.dataset.memberId,status=b.dataset.memberStatus,newRole=$('role-'+id).value;
+ if(!confirm(status==='blocked'?'이 회원의 사용을 중지할까요?':'선택한 등급으로 회원을 승인할까요?'))return;
+ b.disabled=true;
+ try{await Membership.rpc('dobae_set_member',{member_id:id,new_role:newRole,new_status:status});toast('회원 권한을 변경했습니다.');await loadMembers()}
+ catch(e){toast('권한 변경 실패: '+e.message);b.disabled=false}
+});
 showTab('attendance');render();
 
 let installPrompt=null;
@@ -308,4 +501,9 @@ window.addEventListener('appinstalled',()=>{installPrompt=null;$('installApp').h
 $('installApp').onclick=async()=>{if(installPrompt){try{await installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;return}catch{installPrompt=null}}$('installHelp').hidden=false;$('installHelp').scrollIntoView({behavior:'smooth',block:'center'})};
 $('closeInstallHelp').onclick=()=>$('installHelp').hidden=true;
 updateInstall();
+
+
+}
+
+Membership.bind();
 if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{});}

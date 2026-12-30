@@ -73,12 +73,39 @@
 .receivable-row.is-paid{background:#f7fbf7;border-radius:8px;padding-left:9px;padding-right:9px}
 .receivable-row .right strong{font-size:17px}
 .receivable-feedback{margin:12px 0 0;padding:11px;border-radius:8px;font-weight:700;font-size:14px;overflow-wrap:anywhere}.receivable-feedback[hidden]{display:none}.receivable-feedback.success{background:#e2f1e9;color:#13704d}.receivable-feedback.error{background:#fceeee;color:#a82c32}.receivable-form .field textarea{width:100%;min-height:64px;resize:vertical;border:1px solid #cdd7e3;border-radius:9px;padding:10px 11px;font:inherit;background:white;color:var(--text)}
+
+[hidden]{display:none!important}
+.auth-wrap{max-width:440px;margin:30px auto;padding:0 14px}
+.auth-card{padding:24px}
+.auth-card h2{font-size:23px}
+.auth-card .field{margin-bottom:14px}
+.auth-card button{width:100%;margin-top:9px}
+.auth-banner{margin:0 0 15px;padding:11px 12px;background:#eaf1fb;border:1px solid #d7e3f5;border-radius:9px;font-size:13px;line-height:1.5;color:#16375d}
+.member-notice{padding:12px;border-radius:8px;font-size:14px;line-height:1.5;overflow-wrap:anywhere;margin:12px 0 0}
+.member-notice.error{background:#fceeee;color:#a82c32}.member-notice.ok{background:#e2f1e9;color:#13704d}
+.accountbar{display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:1000px;margin:12px auto;padding:0 14px}
+.accountbar strong{overflow-wrap:anywhere}
+.member-tag{border-radius:7px;font-weight:700;background:#fff1ce;color:#815300;font-size:12px;padding:5px 8px;display:inline-block;margin-top:6px}
+.member-tag.approved{background:#e2f1e9;color:#13704d}.member-tag.blocked{background:#fceeee;color:#a82c32}
+.member-item{padding:15px 0;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.member-item>div{overflow-wrap:anywhere;min-width:0}
+.member-controls{min-width:185px}.member-controls .row{margin-top:8px}
+#tabs button[data-tab="members"]{--tab-bg:#d9f2ec;--tab-ink:#12675a;--tab-border:#a9d7ca;--tab-active:#12675a}
+#syncWarning{border:1px solid #f0b7b7;background:#fff1f1}
 </style></head>
-<body><header><div class="head"><div><h1>신축 도배 현장관리</h1><p>출역 · 타팀 지원 · 인건비 · 경비 · 정산</p></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:7px"><div class="saved" id="saveStatus">자동 저장</div><button type="button" id="installApp" class="small" style="background:#ffffff20;color:white;border:1px solid #ffffff40">앱 설치</button></div></div></header>
-<main>
-<section class="card"><div class="sectionhead"><h2>현장 관리</h2><span id="siteCount" class="muted" style="margin:0"></span></div><form class="row" id="addSiteForm"><input id="siteName" placeholder="새 현장 이름 입력" aria-label="새 현장 이름" required><button class="primary">+ 현장 추가</button></form><div class="row sitebuttons" style="margin-top:9px"><select id="siteSelect" aria-label="저장된 현장 선택"></select><button class="small" id="renameSite">이름 변경</button><button class="small danger" id="deleteSite">삭제</button></div><p class="muted">현장별 기록은 현재 사용 중인 브라우저에 자동 저장됩니다.</p></section>
-<section class="card"><div class="summaryhead"><h2>현장 전체 집계</h2><span class="sitebadge" id="currentSite"></span></div><div class="grid topmetrics" id="metrics"></div><p class="muted">누적 총금액 = 누적 인건비(지원 온 작업자 포함) + 누적 경비</p><div class="grid" id="supportOverview" style="margin-top:10px"></div><p class="muted">현장 순수익 = 받은기성 − 누적 총금액</p></section>
-<nav class="tabs" aria-label="현장관리 메뉴" id="tabs"><button data-tab="attendance" class="active">출역현황</button><button data-tab="calendar">출역달력</button><button data-tab="support">타팀 지원</button><button data-tab="workers">작업자 관리</button><button data-tab="expenses">경비관리</button><button data-tab="settlement">공사비용</button><button data-tab="receivables">받을 돈 메모</button></nav>
+<body><header><div class="head"><div><h1>신축 도배 현장관리</h1><p>출역 · 타팀 지원 · 인건비 · 경비 · 정산</p></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:7px"><div class="saved" id="saveStatus">서버 연결</div><button type="button" id="installApp" class="small" style="background:#ffffff20;color:white;border:1px solid #ffffff40" hidden>앱 설치</button></div></div></header>
+<div id="loginArea" class="auth-wrap"><section class="card auth-card">
+<div class="auth-banner">회원가입 후 관리자 승인이 필요합니다.</div>
+<h2 id="loginTitle">로그인</h2><form id="loginForm"><div id="authNameField" class="field" hidden><label for="authName">이름 / 팀명</label><input id="authName" autocomplete="name" placeholder="이름 또는 팀명"></div>
+<div class="field"><label for="authEmail">이메일</label><input id="authEmail" type="email" autocomplete="username" required placeholder="이메일 주소"></div>
+<div class="field"><label for="authPassword">비밀번호</label><input id="authPassword" type="password" autocomplete="current-password" required placeholder="비밀번호"></div>
+<label style="display:flex;align-items:center;gap:8px;font-weight:500"><input type="checkbox" id="rememberLogin" style="width:18px;min-height:18px;flex:none"> 개인 기기에서 로그인 유지</label><button class="primary" id="loginSubmit" type="submit">로그인</button></form><button id="switchAuth" type="button" class="secondary">처음 이용해요 · 회원가입</button><p class="member-notice" id="loginNotice" role="status" hidden></p><p class="muted">가입 시 이메일을 인증한 후 관리자 승인을 기다려주세요.</p></section></div>
+<div id="waitArea" class="auth-wrap" hidden><section class="card auth-card"><h2 id="waitTitle">승인 대기</h2><p id="waitMessage"></p><button type="button" id="waitRefresh" class="primary">승인 상태 다시 확인</button><button type="button" id="waitLogout">로그아웃</button></section></div>
+<div class="accountbar" id="accountBar" hidden><div><strong id="memberName"></strong> <span id="memberRole" class="member-tag approved"></span></div><button type="button" id="accountLogout" class="small">로그아웃</button></div>
+<main id="workspace" hidden><section id="syncWarning" class="card" hidden><h3>서버에 저장되지 않은 변경사항</h3><p id="syncMessage"></p><button id="retrySave" type="button" class="primary">저장 재시도</button><p class="muted">아래 데이터 백업에서 현재 기록을 파일로 저장할 수 있습니다.</p></section>
+<section class="card"><div class="sectionhead"><h2>현장 관리</h2><span id="siteCount" class="muted" style="margin:0"></span></div><form class="row" id="addSiteForm"><input id="siteName" placeholder="새 현장 이름 입력" aria-label="새 현장 이름" required><button class="primary">+ 현장 추가</button></form><div class="row sitebuttons" style="margin-top:9px"><select id="siteSelect" aria-label="저장된 현장 선택"></select><button class="small" id="renameSite">이름 변경</button><button class="small danger" id="deleteSite">삭제</button></div><p class="muted">현장별 기록은 로그인한 회원의 서버에 저장됩니다.</p></section>
+<section class="card"><div class="summaryhead"><h2>현장 전체 집계</h2><span class="sitebadge" id="currentSite"></span></div><div class="grid topmetrics" id="metrics"></div><p class="muted" data-finance>누적 총금액 = 누적 인건비(지원 온 작업자 포함) + 누적 경비</p><div class="grid" id="supportOverview" style="margin-top:10px"></div><p class="muted" data-finance>현장 순수익 = 받은기성 − 누적 총금액</p></section>
+<nav class="tabs" aria-label="현장관리 메뉴" id="tabs"><button data-tab="attendance" class="active">출역현황</button><button data-tab="calendar">출역달력</button><button data-tab="support">타팀 지원</button><button data-tab="workers">작업자 관리</button><button data-tab="expenses">경비관리</button><button data-tab="settlement">공사비용</button><button data-tab="receivables">받을 돈 메모</button><button data-tab="members" id="memberAdminTab" hidden>회원관리</button></nav>
 <section class="card panel" id="attendance"><div class="sectionhead"><h2>일별 출역 등록</h2><button class="small secondary" data-go="workers">+ 작업자 등록</button></div><div class="formbox"><label for="attDate">작업 날짜</label><input type="date" id="attDate"><div id="attRows" style="margin-top:13px"></div><div class="row"><button type="button" class="small" id="allOne">전원 1공수</button><button type="button" class="small" id="allZero">전원 0공수</button><span style="flex:1"></span><strong id="attPreview" class="blue">0원</strong></div><div class="row"><button class="primary" id="saveAttendance" style="width:100%">출역 저장</button></div><p class="muted">당일 공수를 입력하세요. 0.5공수, 1공수, 1.5공수 등 입력할 수 있습니다. 같은 날짜에 다시 저장하면 기존 기록이 변경됩니다.</p></div><div class="guest-box"><div class="sectionhead"><h3>지원 온 작업자</h3><span id="guestDateLabel" class="muted" style="margin:0"></span></div><form id="guestForm"><div class="grid"><div class="field span2"><label for="guestTeam">팀 이름</label><input id="guestTeam" list="guestTeamList" placeholder="예: 김반장팀" required><datalist id="guestTeamList"></datalist></div><div class="field"><label for="guestName">이름</label><input id="guestName" placeholder="예: 김기사" required></div><div class="field"><label for="guestAmount">금액 (원)</label><input type="number" id="guestAmount" min="0" step="1" inputmode="numeric" placeholder="예: 250000" required></div><div class="field span2"><label for="guestMemo">메모</label><input id="guestMemo" placeholder="선택 입력"></div></div><div class="row"><button type="submit" class="primary" style="width:100%">+ 등록</button></div></form><div class="line"></div><div class="sectionhead"><h3>당일 지원 온 내역</h3><strong id="guestTotal" class="blue"></strong></div><div id="guestList" class="records"></div><p class="muted">선택한 작업 날짜에 등록되며, 우리 현장 인건비에 자동 합산됩니다. 달력에는 팀 이름만 표시됩니다.</p></div><div class="sectionhead"><h3>출역 기록</h3><select id="attMonth" aria-label="출역 조회 월" style="width:auto;max-width:160px"></select></div><div id="attTotals" class="grid" style="margin-bottom:12px;grid-template-columns:1fr"></div><div id="attHistory" class="history"></div></section>
 <section class="card panel" id="calendar" hidden aria-label="출역달력"><h2>출역달력</h2><div class="cal-head"><button type="button" id="calPrev" aria-label="이전 달">‹</button><h3 id="calMonthTitle" aria-live="polite"></h3><button type="button" id="calNext" aria-label="다음 달">›</button><button type="button" id="calToday">오늘</button></div><div class="cal-week" aria-hidden="true"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div><div id="calGrid" class="cal-grid" aria-label="월별 출역 기록"></div><p class="muted">작업자별 색상 · 점선 이름표: 지원 간 반장 · 주황 이름표: 지원 온 팀. 날짜를 누르면 상세 내역을 확인할 수 있습니다.</p><div class="cal-detail"><div class="sectionhead"><h3 id="calDetailTitle"></h3></div><div id="calDetailRows"></div><div class="row cal-detail-actions"><button type="button" id="calEditDay" class="small secondary">출역 등록 / 수정</button><button type="button" id="calSupportDay" class="small secondary">타팀 지원 등록</button></div></div></section>
 <section class="card panel" id="support" hidden><div class="sectionhead"><h2>타팀 지원 등록</h2></div><form id="supportForm" class="formbox"><div class="grid"><div class="field"><label for="supportDate">지원 날짜</label><input type="date" id="supportDate" required></div><div class="field"><label for="supportTeam">지원 반장 / 팀 이름</label><input id="supportTeam" list="supportTeamList" placeholder="예: 김반장" required><datalist id="supportTeamList"></datalist></div><div class="field span2"><label for="supportWorker">지원 작업자</label><input id="supportWorker" list="supportWorkerList" placeholder="작업자 이름 입력 또는 선택" required><datalist id="supportWorkerList"></datalist></div><div class="field"><label for="supportRate">지원비 (원)</label><input type="number" min="0" step="1" inputmode="numeric" id="supportRate" placeholder="예: 250000" required></div><div class="field"><label for="supportReceived">입금 여부</label><select id="supportReceived"><option value="false">미수 (안 받음)</option><option value="true">받음</option></select></div><div class="field span2"><label for="supportMemo">메모</label><input id="supportMemo" placeholder="선택 입력"></div></div><div class="row" style="justify-content:space-between"><strong>지원비 합계</strong><strong id="supportPreview" class="blue">0원</strong></div><div class="row"><button class="primary" style="width:100%">+ 타팀 지원 등록</button></div><p class="muted">타팀 지원비는 우리 현장 인건비와 별도로 집계됩니다. 반장별로 받은 금액과 미수금을 확인할 수 있습니다.</p></form><div class="sectionhead"><h3>지원 기록</h3><select id="supportMonth" aria-label="지원 조회 월" style="width:auto;max-width:160px"></select></div><div id="supportTotals" class="grid grid3" style="margin-bottom:12px"></div><h3 style="margin-top:17px">반장별 직원 집계</h3><div id="supportTeamSummary"></div></section>
@@ -87,24 +114,183 @@
 <section class="card panel" id="expenses" hidden><h2>경비 등록</h2><form id="expenseForm" class="formbox"><div class="grid"><div class="field"><label for="expenseDate">날짜</label><input id="expenseDate" type="date" required></div><div class="field"><label for="expenseCategory">경비 구분</label><select id="expenseCategory"><option>식대</option><option>유류비</option><option>자재비</option><option>숙박비</option><option>장비비</option><option>기타 경비</option></select></div><div class="field" id="mealCountField"><label for="expenseMealCount">식사 개수</label><input id="expenseMealCount" type="number" min="1" step="1" inputmode="numeric" placeholder="예: 5"></div><div class="field" id="mealUnitField"><label for="expenseMealUnit">개당 단가 (원)</label><input id="expenseMealUnit" type="number" min="1" step="1" inputmode="numeric" value="8000"></div><div class="field"><label for="expenseAmount">금액 (원)</label><input id="expenseAmount" type="number" min="1" step="1" inputmode="numeric" placeholder="예: 50000" required></div><div class="field"><label for="expenseMemo">내용</label><input id="expenseMemo" placeholder="선택 입력"></div></div><div class="row"><button class="primary" style="width:100%">+ 경비 등록</button></div></form><div class="line"></div><div class="sectionhead"><h3>식대 정산</h3><select id="mealMonth" aria-label="식대 조회 월" style="width:auto;max-width:160px"></select></div><div id="mealTotals" class="grid grid3" style="margin-bottom:12px"></div><div id="mealHistory" class="history"></div><div class="row" style="margin-top:12px"><button class="primary" id="copyMeals" style="flex:1">식대 내역 복사</button><button class="secondary" id="shareMeals" style="flex:1">식대 내역 공유</button></div><textarea id="mealCopyText" aria-label="복사용 식대 정산 내역" readonly hidden style="width:100%;min-height:160px;margin-top:10px;padding:12px;font:inherit;border:1px solid var(--line);border-radius:8px"></textarea><p class="muted">같은 날짜의 식대와 개수는 합산하며, 식사 일수는 하루로 계산합니다. 복사한 내역을 카톡이나 문자에 붙여 넣을 수 있습니다.</p><div class="line"></div><div class="sectionhead"><h3>경비 내역</h3><strong id="expenseTotal" class="blue"></strong></div><div id="expenseBreakdown" class="grid"></div><div id="expenseList" class="records"></div></section>
 <section class="card panel" id="settlement" hidden><h2>공사비 및 정산</h2><form id="contractForm" class="formbox"><label for="contractAmount">계약금액 (원)</label><div class="row"><input id="contractAmount" type="number" min="0" step="1" inputmode="numeric" placeholder="총 계약금액"><button class="primary">저장</button></div></form><div class="line"></div><h3>입금 · 중간정산 등록</h3><form id="paymentForm" class="formbox"><div class="grid"><div class="field"><label for="paymentDate">입금 날짜</label><input id="paymentDate" type="date" required></div><div class="field"><label for="paymentAmount">입금 금액 (원)</label><input id="paymentAmount" type="number" min="1" step="1" inputmode="numeric" required placeholder="예: 1000000"></div><div class="field span2"><label for="paymentMemo">내용</label><input id="paymentMemo" placeholder="예: 1차 중간정산"></div></div><div class="row"><button class="primary" style="width:100%">+ 입금 등록</button></div></form><div class="sectionhead" style="margin-top:20px"><h3>입금 내역</h3></div><div id="paymentList" class="records" aria-label="입금 내역"></div><div class="line"></div><button id="printBtn" style="width:100%">현장 정산 내역 인쇄 / PDF 저장</button></section>
 <section class="card panel" id="receivables" hidden><div class="sectionhead"><h2>받을 돈 메모</h2><span class="sitebadge">전체 현장 공통</span></div><div class="grid receivable-summary" id="receivableTotals"></div><form class="formbox receivable-form" id="receivableForm" novalidate><h3>받을 돈 등록</h3><div class="grid"><div class="field"><label for="receivableDate">날짜</label><input type="date" id="receivableDate" required></div><div class="field"><label for="receivableName">받을 사람 / 업체명</label><input id="receivableName" list="receivableNames" placeholder="예: 김반장" required><datalist id="receivableNames"></datalist></div><div class="field span2"><label for="receivableAmount">금액 (원)</label><input type="text" id="receivableAmount" inputmode="numeric" autocomplete="off" placeholder="예: 250,000" required></div><div class="field span2"><label for="receivableMemo">메모</label><textarea id="receivableMemo" placeholder="선택 입력"></textarea></div></div><div class="row"><button type="submit" class="primary" style="width:100%">+ 등록</button></div><p id="receivableFeedback" class="receivable-feedback" role="status" aria-live="polite" hidden></p></form><div class="sectionhead"><h3>받을 돈 기록</h3><select id="receivableFilter" aria-label="입금 여부 필터" style="width:auto;max-width:160px"><option value="all">전체</option><option value="unpaid">미수만 보기</option><option value="paid">받은 돈만 보기</option></select></div><div class="records" id="receivableList"></div><p class="muted">현장 선택과 관계없이 한곳에서 관리하며, 기존 인건비·경비·공사비용 집계에는 반영되지 않습니다.</p></section>
-<section class="card noprint"><h2>데이터 백업</h2><div class="row"><button id="backupBtn" class="secondary" style="flex:1">백업 파일 저장</button><button id="restoreBtn" class="secondary" style="flex:1">백업 불러오기</button><input type="file" id="restoreFile" accept=".json,application/json" class="fileinput"></div><p class="muted">기기를 변경하거나 브라우저 데이터를 지우기 전에 백업 파일을 저장해주세요.</p></section><section class="card noprint"><h2>입력값 초기화</h2><p class="muted" style="margin:0 0 12px">현재 선택한 현장의 출역, 지원 온 작업자, 타팀 지원, 경비(식대 포함), 입금 내역을 초기화합니다. 현장명, 등록 작업자와 일당, 다른 현장 데이터 및 받을 돈 메모는 유지됩니다. 계약금액은 확인창에서 초기화 여부를 선택할 수 있습니다.</p><button type="button" id="resetSiteBtn" class="danger" style="width:100%">현재 현장 입력값 전체 초기화</button></section><section class="card noprint" id="installHelp" hidden><div class="sectionhead"><h2>휴대폰 홈 화면에 설치</h2><button class="small" id="closeInstallHelp">닫기</button></div><h3>안드로이드 (Chrome)</h3><p>브라우저 오른쪽 위 ⋮ 메뉴에서 <strong>홈 화면에 추가</strong> 또는 <strong>앱 설치</strong>를 선택하세요.</p><h3 style="margin-top:16px">아이폰 (Safari)</h3><p>하단 공유 버튼을 누르고 <strong>홈 화면에 추가</strong>를 선택하세요.</p><p class="muted">처음 접속한 후 홈 화면에 설치하면 인터넷 연결이 없을 때도 사용할 수 있습니다. 다른 브라우저나 기기로 데이터를 옮길 때에는 백업 파일을 사용하세요.</p></section><div class="footer">신축 도배 현장관리 · v16</div>
-</main><dialog class="modal" id="resetSiteDialog" aria-labelledby="resetSiteTitle"><h2 id="resetSiteTitle">현재 현장 입력값 초기화</h2><p style="overflow-wrap:anywhere">대상 현장: <strong id="resetSiteName"></strong></p><p id="resetSiteCounts" class="muted"></p><p class="muted">현장명과 작업자·일당은 유지됩니다. 삭제된 기록은 백업 파일이 없으면 복구할 수 없습니다.</p><label style="display:flex;align-items:center;gap:8px;margin-top:16px;font-weight:500"><input type="checkbox" id="resetContract" style="width:20px;min-height:20px;flex:none"> 계약금액도 0원으로 초기화</label><button type="button" id="resetBackup" class="secondary" style="width:100%;margin-top:12px">초기화 전 백업 파일 저장</button><label style="display:flex;align-items:center;gap:8px;margin-top:16px;font-weight:500"><input type="checkbox" id="resetConfirmed" style="width:20px;min-height:20px;flex:none"> 삭제 내용을 확인했습니다.</label><div class="row"><button type="button" id="cancelResetSite" autofocus>취소</button><button type="button" id="confirmResetSite" class="danger" disabled>초기화 실행</button></div></dialog><dialog class="modal" id="supportManageDialog" style="width:min(620px,calc(100% - 28px));max-height:85dvh;overflow:auto"><div class="sectionhead"><h2 id="supportManageTitle">지원 기록 관리</h2><button id="closeSupportManage" class="small" type="button">닫기</button></div><div id="supportHistory" class="records"></div></dialog><dialog class="modal" id="editDialog"><form id="editForm"><h2 id="editTitle"></h2><div id="editFields"></div><div class="row"><button type="button" id="cancelEdit">취소</button><button class="primary">저장</button></div></form></dialog><div id="toast" class="toast" role="status" hidden></div>
+<section class="card panel" id="members" hidden><div class="sectionhead"><h2>회원관리</h2><button id="refreshMembers" type="button" class="small secondary">새로고침</button></div><p class="muted">반장 / 일반 직원 등급을 지정하고 승인하거나 사용을 중지할 수 있습니다.</p><div id="memberList"></div></section><section class="card noprint" id="adminLegacy" hidden><h2>기존 휴대폰 기록 가져오기</h2><p class="muted" style="margin:0 0 12px">이 기기에 저장된 V16 현장 기록을 현재 관리자 계정의 서버에 등록합니다. 기존 휴대폰 기록은 지우지 않습니다. 이미 서버에 기록이 있는 경우 교체되므로 먼저 백업해주세요.</p><button type="button" id="legacyImport" class="primary" style="width:100%">기존 현장 데이터 가져오기</button></section><section class="card noprint"><h2>데이터 백업</h2><div class="row"><button id="backupBtn" class="secondary" style="flex:1">백업 파일 저장</button><button id="restoreBtn" class="secondary" style="flex:1">백업 불러오기</button><input type="file" id="restoreFile" accept=".json,application/json" class="fileinput"></div><p class="muted">기기를 변경하거나 브라우저 데이터를 지우기 전에 백업 파일을 저장해주세요.</p></section><section class="card noprint"><h2>입력값 초기화</h2><p class="muted" id="resetText" style="margin:0 0 12px">현재 선택한 현장의 출역, 지원 온 작업자, 타팀 지원, 경비(식대 포함), 입금 내역을 초기화합니다. 현장명, 등록 작업자와 일당, 다른 현장 데이터 및 받을 돈 메모는 유지됩니다. 계약금액은 확인창에서 초기화 여부를 선택할 수 있습니다.</p><button type="button" id="resetSiteBtn" class="danger" style="width:100%">현재 현장 입력값 전체 초기화</button></section><section class="card noprint" id="installHelp" hidden><div class="sectionhead"><h2>휴대폰 홈 화면에 설치</h2><button class="small" id="closeInstallHelp">닫기</button></div><h3>안드로이드 (Chrome)</h3><p>브라우저 오른쪽 위 ⋮ 메뉴에서 <strong>홈 화면에 추가</strong> 또는 <strong>앱 설치</strong>를 선택하세요.</p><h3 style="margin-top:16px">아이폰 (Safari)</h3><p>하단 공유 버튼을 누르고 <strong>홈 화면에 추가</strong>를 선택하세요.</p><p class="muted">앱 로그인과 서버 저장에는 인터넷 연결이 필요합니다. 저장한 기록은 같은 계정으로 로그인해 확인할 수 있습니다.</p></section><div class="footer">신축 도배 현장관리 · V17</div>
+</main><dialog class="modal" id="resetSiteDialog" aria-labelledby="resetSiteTitle"><h2 id="resetSiteTitle">현재 현장 입력값 초기화</h2><p style="overflow-wrap:anywhere">대상 현장: <strong id="resetSiteName"></strong></p><p id="resetSiteCounts" class="muted"></p><p class="muted">현장명과 작업자·일당은 유지됩니다. 삭제된 기록은 백업 파일이 없으면 복구할 수 없습니다.</p><label data-finance style="display:flex;align-items:center;gap:8px;margin-top:16px;font-weight:500"><input type="checkbox" id="resetContract" style="width:20px;min-height:20px;flex:none"> 계약금액도 0원으로 초기화</label><button type="button" id="resetBackup" class="secondary" style="width:100%;margin-top:12px">초기화 전 백업 파일 저장</button><label style="display:flex;align-items:center;gap:8px;margin-top:16px;font-weight:500"><input type="checkbox" id="resetConfirmed" style="width:20px;min-height:20px;flex:none"> 삭제 내용을 확인했습니다.</label><div class="row"><button type="button" id="cancelResetSite" autofocus>취소</button><button type="button" id="confirmResetSite" class="danger" disabled>초기화 실행</button></div></dialog><dialog class="modal" id="supportManageDialog" style="width:min(620px,calc(100% - 28px));max-height:85dvh;overflow:auto"><div class="sectionhead"><h2 id="supportManageTitle">지원 기록 관리</h2><button id="closeSupportManage" class="small" type="button">닫기</button></div><div id="supportHistory" class="records"></div></dialog><dialog class="modal" id="editDialog"><form id="editForm"><h2 id="editTitle"></h2><div id="editFields"></div><div class="row"><button type="button" id="cancelEdit">취소</button><button class="primary">저장</button></div></form></dialog><div id="toast" class="toast" role="status" hidden></div>
 <script>
 'use strict';
-const $=id=>document.getElementById(id), key='dobae-field-manager-v1';
+const Membership=(()=>{
+ const URL_BASE='https://fffaamfsgngohtoudcwt.supabase.co';
+ const PUBLIC_KEY='sb_publishable_ucOWzB5j49xGwgZBWC2LhQ_Xw3Ulsyc';
+ const SESSION_KEY='dobae-member-v17-session';
+ const $=id=>document.getElementById(id);
+ const ROLE={admin:'관리자',foreman:'반장',employee:'일반 직원'};
+ const allowedTabs=role=>role==='admin'?['attendance','calendar','support','workers','expenses','settlement','receivables','members']:role==='foreman'?['attendance','calendar','support','workers','expenses','settlement','receivables']:role==='employee'?['attendance','calendar','support','workers']:[];
+ const hasFinance=role=>role==='admin'||role==='foreman';
+ const coreKeys=['id','name','workers','attendance','guestWorkers','support'];
+ const financeKeys=['id','contract','expenses','payments','plans','incomingSupport'];
+ const pick=(obj,keys)=>Object.fromEntries(keys.filter(k=>Object.hasOwn(obj,k)).map(k=>[k,obj[k]]));
+ const split=(db,role)=>({core:{version:1,selected:db.selected,sites:db.sites.map(s=>pick(s,coreKeys))},finance:hasFinance(role)?{sites:db.sites.map(s=>pick(s,financeKeys)),receivables:db.receivables||[]}:null});
+ const combine=(core,finance,role)=>{
+   if(core==null)return null;
+   if(!Array.isArray(core.sites))throw Error('저장된 현장 데이터 형식이 올바르지 않습니다.');
+   const fs=hasFinance(role)&&Array.isArray(finance?.sites)?finance.sites:[];
+   return {version:1,selected:core.selected,sites:core.sites.map(s=>({...{workers:[],attendance:[],guestWorkers:[],support:[],contract:0,expenses:[],payments:[],plans:[]},...pick(s,coreKeys),...(fs.find(f=>f.id===s.id)?pick(fs.find(f=>f.id===s.id),financeKeys):{})})),receivables:hasFinance(role)?finance?.receivables||[]:[]};
+ };
+ let session=null,profile=null,refreshing=null,started=false,guard=()=>false,locked=false,checkRunning=false,rememberLogin=false;
+ function authError(message,details={}){return Object.assign(Error(message),details)}
+ const message=e=>e?.message||'서버 연결을 확인해주세요.';
+ async function request(path,method='GET',body,token){
+   const headers={apikey:PUBLIC_KEY,Accept:'application/json'};
+   if(token)headers.Authorization='Bearer '+token;
+   if(body!==undefined)headers['Content-Type']='application/json';
+   let response;
+   try{response=await fetch(URL_BASE+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',signal:AbortSignal.timeout(20000)})}catch{throw authError('인터넷 연결 또는 서버 주소를 확인해주세요.',{network:true})}
+   const raw=await response.text();let result=null;try{result=raw?JSON.parse(raw):null}catch{}
+   if(!response.ok)throw authError(result?.msg||result?.message||result?.error_description||'서버 요청 실패 ('+response.status+')',{status:response.status,code:result?.code||result?.error_code});
+   return result;
+ }
+ function remember(data){
+   if(!data?.access_token||!data?.refresh_token||!(data.user?.id||session?.user?.id))throw Error('로그인 정보가 올바르지 않습니다.');
+   session={access_token:data.access_token,refresh_token:data.refresh_token,user:{id:data.user?.id||session.user.id},expires_at:Date.now()+Number(data.expires_in||3600)*1000};
+   try{sessionStorage.setItem(SESSION_KEY,JSON.stringify(session))}catch{}
+   try{if(rememberLogin)localStorage.setItem(SESSION_KEY,JSON.stringify(session));else localStorage.removeItem(SESSION_KEY)}catch{}
+ }
+ function clear(){session=null;try{sessionStorage.removeItem(SESSION_KEY)}catch{}try{localStorage.removeItem(SESSION_KEY)}catch{}}
+ async function refresh(){
+   if(!session)throw Error('다시 로그인해주세요.');
+   if(!refreshing)refreshing=request('/auth/v1/token?grant_type=refresh_token','POST',{refresh_token:session.refresh_token}).then(remember).finally(()=>refreshing=null);
+   await refreshing;
+ }
+ async function api(path,method='GET',body){
+   if(!session)throw Error('로그인해주세요.');
+   if(session.expires_at<Date.now()+60000)await refresh();
+   try{return await request(path,method,body,session.access_token)}
+   catch(e){if(e.status!==401)throw e;await refresh();return request(path,method,body,session.access_token)}
+ }
+ function rpc(name,params={}){return api('/rest/v1/rpc/'+name,'POST',params)}
+ async function getProfile(){
+   const rows=await api('/rest/v1/dobae_members?select=id,email,display_name,role,status&id=eq.'+encodeURIComponent(session.user.id));
+   if(!Array.isArray(rows)||rows.length!==1)throw Error('회원 정보가 없습니다. 관리자에게 문의해주세요.');
+   return rows[0];
+ }
+ const setNotice=(msg,ok=false)=>{$('loginNotice').textContent=msg;$('loginNotice').className='member-notice '+(ok?'ok':'error');$('loginNotice').hidden=false};
+ function showLogin(msg){
+   $('loginArea').hidden=false;$('waitArea').hidden=true;$('workspace').hidden=true;$('accountBar').hidden=true;
+   if(msg)setNotice(msg);
+ }
+ function waitScreen(msg,pending=true){
+   $('loginArea').hidden=true;$('workspace').hidden=true;$('accountBar').hidden=true;$('waitArea').hidden=false;$('waitTitle').textContent=pending?'승인 대기':'사용 중지';$('waitMessage').textContent=msg;
+   document.querySelectorAll('dialog[open]').forEach(d=>d.close());
+ }
+ function lock(msg){locked=true;waitScreen(msg,false);$('waitRefresh').textContent='다시 로그인 / 확인';}
+ async function openWorkspace(){
+   profile=await getProfile();
+   if(profile.status!=='approved'||!ROLE[profile.role]){waitScreen(profile.status==='blocked'?'관리자가 사용을 중지했습니다. 관리자에게 문의해주세요.':'관리자가 승인하면 이용할 수 있습니다.',profile.status!=='blocked');return}
+   const record=await rpc('dobae_load_workspace');
+   if(!record||!Number.isSafeInteger(Number(record.revision)))throw Error('서버 저장 설정을 확인해주세요.');
+   const data=combine(record.core,record.finance,profile.role);
+   if(started){location.reload();return}
+   startApp(data,profile.role,Number(record.revision));
+   started=true;locked=false;$('loginArea').hidden=true;$('waitArea').hidden=true;$('workspace').hidden=false;$('accountBar').hidden=false;
+   $('memberName').textContent=profile.display_name||profile.email;$('memberRole').textContent=ROLE[profile.role];
+   if(profile.role==='admin')$('memberAdminTab').hidden=false;
+ }
+ async function confirmAccess(){
+   if(!started||locked||checkRunning)return;
+   checkRunning=true;
+   try{const next=await getProfile();if(next.status!=='approved'||next.role!==profile.role)lock('사용 권한이 변경되었습니다. 다시 로그인해주세요.')}
+   catch(e){if(!e.network)lock('회원 권한을 다시 확인해야 합니다.')}
+   finally{checkRunning=false}
+ }
+ async function signOut(){
+   if(guard()&&!confirm('서버에 저장되지 않은 변경사항이 있어요. 백업하지 않고 종료할까요?'))return;
+   const old=session?.access_token;clear();if(old)try{await request('/auth/v1/logout?scope=local','POST',undefined,old)}catch{}
+   location.reload();
+ }
+ function bind(){
+   let signup=false;
+   const hash=new URLSearchParams(location.hash.slice(1));
+   if(hash.has('access_token')||hash.has('refresh_token')||hash.has('error_code')){
+     try{history.replaceState(null,'',location.pathname+location.search)}catch{}
+     clear();
+     if(hash.has('error_code'))setNotice('인증 링크가 만료됐거나 사용할 수 없습니다. 관리자에게 문의해주세요.');
+     else if(hash.get('type')==='signup')setNotice('이메일 인증을 마쳤습니다. 가입한 이메일과 비밀번호로 로그인해주세요.',true);
+   }
+   $('switchAuth').onclick=()=>{signup=!signup;$('authNameField').hidden=!signup;$('loginTitle').textContent=signup?'사용 권한 신청':'로그인';$('loginSubmit').textContent=signup?'회원가입 / 승인 신청':'로그인';$('switchAuth').textContent=signup?'이미 가입했어요 · 로그인':'처음 이용해요 · 회원가입';$('loginNotice').hidden=true};
+   $('loginForm').onsubmit=async e=>{
+     e.preventDefault();const email=$('authEmail').value.trim(),password=$('authPassword').value,display_name=$('authName').value.trim();
+     if(!email||!password||signup&&!display_name){setNotice('필수 정보를 입력해주세요.');return}
+     if(signup&&password.length<8){setNotice('비밀번호는 8자 이상으로 입력해주세요.');return}
+     $('loginSubmit').disabled=true;$('loginNotice').hidden=true;rememberLogin=$('rememberLogin').checked;
+     try{
+       if(signup){
+         const data=await request('/auth/v1/signup','POST',{email,password,data:{display_name}});
+         $('authPassword').value='';
+         if(data?.access_token){remember(data);await openWorkspace()}
+         else setNotice('가입 요청을 보냈습니다. 이메일 확인 후 로그인하고 관리자 승인을 기다려주세요.',true);
+       }else{
+         remember(await request('/auth/v1/token?grant_type=password','POST',{email,password}));
+         $('authPassword').value='';await openWorkspace();
+       }
+     }catch(e){setNotice(message(e));if(!signup&&e.status===400)setNotice('이메일 또는 비밀번호를 확인해주세요. 이메일 인증이 필요한 계정일 수도 있습니다.')}
+     finally{$('loginSubmit').disabled=false}
+   };
+   $('accountLogout').onclick=signOut;$('waitLogout').onclick=signOut;
+   $('waitRefresh').onclick=async()=>{if(started){if(guard()&&!confirm('저장되지 않은 변경사항이 있어요. 새로 열까요?'))return;location.reload();return}try{await openWorkspace()}catch(e){$('waitMessage').textContent=message(e)}};
+   document.addEventListener('visibilitychange',()=>{if(!document.hidden)confirmAccess()});
+   window.addEventListener('focus',confirmAccess);setInterval(confirmAccess,45000);
+   try{const persisted=localStorage.getItem(SESSION_KEY);const tab=sessionStorage.getItem(SESSION_KEY);rememberLogin=!!persisted;session=JSON.parse(persisted||tab||'null');if(!session?.access_token)session=null;$('rememberLogin').checked=rememberLogin}catch{session=null}
+   window.addEventListener('storage',e=>{if(e.key!==SESSION_KEY||!rememberLogin)return;if(!e.newValue){session=null;if(started)lock('다른 창에서 로그아웃했습니다. 다시 로그인해주세요.');return}try{const next=JSON.parse(e.newValue);if(session?.user?.id===next.user?.id)session=next;else if(started)lock('다른 창에서 로그인 계정이 변경되었습니다.')}catch{}});
+   if(session)openWorkspace().catch(e=>{clear();showLogin(message(e))});
+ }
+ async function save(db,rev,role){
+   if(locked||profile?.status!=='approved'||profile?.role!==role)throw Error('사용 권한을 확인해주세요.');
+   const payload=split(db,role);
+   return rpc('dobae_save_workspace',{expected_revision:rev,core_data:payload.core,finance_data:payload.finance});
+ }
+ return {bind,allowedTabs,hasFinance,split,combine,save,rpc,api,confirmAccess,setGuard:fn=>guard=fn,roleLabel:r=>ROLE[r]||r};
+})();
+
+function startApp(initial,role,revision){
+'use strict';
+const $=id=>document.getElementById(id), canFinance=Membership.hasFinance(role), allowed=Membership.allowedTabs(role);
 const uid=()=>crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2);
 const today=()=>{const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(p=>[p.type,p.value]));return parts.year+'-'+parts.month+'-'+parts.day};
 const num=v=>Number(v)||0, money=v=>Math.round(v).toLocaleString('ko-KR')+'원', count=v=>Number(v.toFixed(2)).toLocaleString('ko-KR');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const makeSite=name=>({id:uid(),name,workers:[],attendance:[],guestWorkers:[],support:[],plans:[],expenses:[],payments:[],contract:0});
 const fresh=()=>{const s=makeSite('새 현장');return {version:1,selected:s.id,sites:[s],receivables:[]}};
-let db=fresh();try{let v=JSON.parse(localStorage.getItem(key));if(v&&valid(v))db=normalize(v);}catch{}
+let db=initial?normalize(initial):fresh();if(!valid(db))throw Error('서버 현장 데이터 형식이 올바르지 않습니다. 기존 데이터를 보호하기 위해 열지 않았습니다.');
 function normalize(v){v.receivables??=[];v.sites.forEach(s=>{s.support??=[];s.guestWorkers??=[];s.support.forEach(x=>{x.received??=false})});return v}
 let managedSupportTeam=null,editSave=null;
 let paymentEditing=null,paymentDeleting=null;
 let site=()=>db.sites.find(s=>s.id===db.selected)||db.sites[0], currentTab='attendance', timer, editHandler;
 function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,2400)}
-function save(msg){try{localStorage.setItem(key,JSON.stringify(db));$('saveStatus').textContent='자동 저장';if(msg)toast(msg)}catch{$('saveStatus').textContent='저장 실패';toast('저장 공간을 확인하고 백업해주세요.')}render()}
+let pending=null,saving=null;
+Membership.setGuard(()=>!!pending||!!saving);
+window.addEventListener('beforeunload',e=>{if(pending||saving){e.preventDefault();e.returnValue='';}});
+function persist(){
+ pending=JSON.parse(JSON.stringify(db));
+ $('saveStatus').textContent='서버 저장 중';$('syncWarning').hidden=true;
+ if(!saving)saving=flush().finally(()=>saving=null);
+ return saving;
+}
+async function flush(){
+ while(pending){
+   const snapshot=pending;pending=null;
+   try{revision=Number(await Membership.save(snapshot,revision,role));if(!Number.isSafeInteger(revision))throw Error('저장 결과가 올바르지 않습니다.')}
+   catch(e){
+     if(!pending)pending=snapshot;
+     $('saveStatus').textContent='미저장';$('syncWarning').hidden=false;
+     $('syncMessage').textContent=e.code==='40001'?'다른 기기에서 데이터가 변경됐습니다. 현재 내역을 백업한 뒤 다시 로그인해주세요.':'서버 저장 실패: '+(e.message||'연결을 확인해주세요.')+' · 백업 또는 재시도해주세요.';
+     if(e.code==='40001')$('retrySave').disabled=true;
+     Membership.confirmAccess();return false;
+   }
+ }
+ $('saveStatus').textContent='서버 저장 완료';$('syncWarning').hidden=true;return true;
+}
+$('retrySave').onclick=()=>{if(!saving&&pending){$('saveStatus').textContent='서버 저장 중';saving=flush().finally(()=>saving=null)}};
+function save(msg){render();const done=persist();if(msg)done.then(ok=>{if(ok)toast(msg)});return done}
 const sum=(a,f)=>a.reduce((n,x)=>n+f(x),0), wages=a=>sum(a,x=>Math.round(x.rate*x.units));
 const calc=s=>{const labor=wages(s.attendance)+guestTotal(s.guestWorkers||[]),expenses=sum(s.expenses,x=>x.amount),paid=sum(s.payments,x=>x.amount),units=sum(s.attendance,x=>x.units),total=sum(s.plans,x=>x.total),done=sum(s.plans,x=>x.done),planAmount=sum(s.plans,x=>x.total*x.price);return {labor,expenses,paid,units,total,done,planAmount,profit:s.contract-labor-expenses,remaining:s.contract-paid}};
 function guestTotal(rows){return sum(rows,x=>x.amount)}
@@ -120,11 +306,11 @@ function empty(t){return '<div class="empty">'+esc(t)+'</div>'}
 function btn(action,id,label='수정',cls='small'){return '<button type="button" class="'+cls+'" data-action="'+action+'" data-id="'+esc(id)+'">'+label+'</button>'}
 function render(){
  const s=site(),c=calc(s);$('siteSelect').innerHTML=db.sites.map(x=>'<option value="'+esc(x.id)+'"'+(x.id===s.id?' selected':'')+'>'+esc(x.name)+'</option>').join('');$('siteCount').textContent=db.sites.length+'개 현장';$('currentSite').textContent=s.name;
- $('metrics').innerHTML=metric('누적 인건비 (지원 온 작업자 포함)',money(c.labor),'blue')+metric('누적 경비',money(c.expenses))+metric('누적 총금액',money(c.labor+c.expenses),'blue');
- $('supportOverview').innerHTML=metric('총공사비',money(s.contract),'blue')+metric('받은기성',money(c.paid),'green')+metric('남은기성',money(c.remaining),c.remaining>0?'red':'green')+metric('현장 순수익',money(c.paid-c.labor-c.expenses),c.paid-c.labor-c.expenses>=0?'blue':'red');
- renderAttendance();renderSupport();renderWorkers();renderExpenses();renderMeals();renderSettlement();renderCalendar();renderReceivables();
+ $('metrics').innerHTML=canFinance?metric('누적 인건비 (지원 온 작업자 포함)',money(c.labor),'blue')+metric('누적 경비',money(c.expenses))+metric('누적 총금액',money(c.labor+c.expenses),'blue'):metric('누적 인건비',money(c.labor),'blue');
+ $('supportOverview').innerHTML=canFinance?metric('총공사비',money(s.contract),'blue')+metric('받은기성',money(c.paid),'green')+metric('남은기성',money(c.remaining),c.remaining>0?'red':'green')+metric('현장 순수익',money(c.paid-c.labor-c.expenses),c.paid-c.labor-c.expenses>=0?'blue':'red'):'';
+ renderAttendance();renderSupport();renderWorkers();renderCalendar();if(canFinance){renderExpenses();renderMeals();renderSettlement();renderReceivables();}
 }
-function showTab(tab){currentTab=tab;document.querySelectorAll('.panel').forEach(p=>p.hidden=p.id!==tab);document.querySelectorAll('#tabs button').forEach(b=>{b.classList.toggle('active',b.dataset.tab===tab);b.setAttribute('aria-pressed',b.dataset.tab===tab)});}
+function showTab(tab){if(!allowed.includes(tab))return;currentTab=tab;document.querySelectorAll('.panel').forEach(p=>p.hidden=p.id!==tab);document.querySelectorAll('#tabs button').forEach(b=>{b.classList.toggle('active',b.dataset.tab===tab);b.setAttribute('aria-pressed',b.dataset.tab===tab)});if(tab==='members')loadMembers();}
 function renderAttendance(){
  const s=site(),date=$('attDate').value||today(),old=s.attendance.filter(a=>a.date===date);
  const workers=s.workers.filter(w=>!w.archived||old.some(a=>a.workerId===w.id));
@@ -243,21 +429,18 @@ function parseReceivableAmount(value){
 $('receivableDate').value=today();
 $('receivableFilter').onchange=renderReceivables;
 for(const id of ['receivableDate','receivableName','receivableAmount','receivableMemo'])$(id).addEventListener('input',()=>{$('receivableFeedback').hidden=true});
-form('receivableForm',()=>{
+form('receivableForm',()=>{if(!canFinance)return;
  const date=$('receivableDate').value,name=$('receivableName').value.trim(),amount=parseReceivableAmount($('receivableAmount').value);
  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){receivableFeedback('날짜를 선택해주세요.');return}
  if(!name){receivableFeedback('받을 사람 또는 업체명을 입력해주세요.');return}
  if(!validReceivable(date,name,amount)){receivableFeedback('금액을 숫자로 입력해주세요. 예: 250000 또는 250,000');return}
  const record={id:uid(),date,name,amount,memo:$('receivableMemo').value.trim(),received:false};
- const next={...db,receivables:[...db.receivables,record]};
- try{localStorage.setItem(key,JSON.stringify(next))}catch{receivableFeedback('저장하지 못했습니다. 백업 후 저장 공간을 확인해주세요.');$('saveStatus').textContent='저장 실패';return}
- db=next;
- $('saveStatus').textContent='자동 저장';
+ db.receivables.push(record);
  $('receivableName').value='';$('receivableAmount').value='';$('receivableMemo').value='';
- $('receivableFilter').value='all';
- renderReceivables();
- receivableFeedback(name+' · '+money(amount)+' 등록 완료',true);
- toast('받을 돈을 등록했습니다.');
+ $('receivableFilter').value='all';renderReceivables();
+ receivableFeedback('서버에 등록 중입니다.',true);
+ persist().then(ok=>receivableFeedback(ok?name+' · '+money(amount)+' 등록 완료':'등록 내역이 아직 서버에 저장되지 않았습니다. 위의 재시도 버튼을 확인해주세요.',ok));
+
 });
 function supportPreview(){$('supportPreview').textContent=money(Math.round(Math.max(0,num($('supportRate').value))))}
 function renderSupport(){const s=site(),m=$('supportMonth').value||'all',months=[...new Set(s.support.map(x=>x.date.slice(0,7)))].sort().reverse();$('supportTeamList').innerHTML=[...new Set(s.support.map(x=>x.team))].sort((a,b)=>a.localeCompare(b,'ko')).map(t=>'<option value="'+esc(t)+'"></option>').join('');$('supportWorkerList').innerHTML=s.workers.filter(x=>!x.archived).map(w=>'<option value="'+esc(w.name)+'"></option>').join('');$('supportMonth').innerHTML='<option value="all">전체 기간</option>'+months.map(x=>'<option value="'+esc(x)+'">'+esc(x.replace('-','년 ')+'월')+'</option>').join('');$('supportMonth').value=months.includes(m)?m:'all';renderSupportHistory();supportPreview()}
@@ -307,15 +490,15 @@ $('supportWorker').onchange=()=>{const w=site().workers.find(x=>!x.archived&&x.n
 form('supportForm',()=>{const team=$('supportTeam').value.trim(),name=$('supportWorker').value.trim();if(!team||!name){toast('지원팀과 작업자 이름을 입력해주세요.');return}site().support.push({id:uid(),date:$('supportDate').value,team,name,units:1,rate:num($('supportRate').value),received:$('supportReceived').value==='true',memo:$('supportMemo').value.trim()});$('supportWorker').value='';$('supportReceived').value='false';$('supportRate').value='';$('supportMemo').value='';save('타팀 지원을 등록했습니다.')});
 form('workerForm',f=>{const name=$('workerName').value.trim();if(!name)return;site().workers.push({id:uid(),name,rate:num($('workerRate').value),archived:false});f.reset();save('작업자를 추가했습니다.')});
 $('expenseCategory').onchange=updateExpenseMeal;$('expenseMealCount').oninput=updateExpenseMeal;$('expenseMealUnit').oninput=updateExpenseMeal;updateExpenseMeal();
-form('expenseForm',f=>{const category=$('expenseCategory').value,isMeal=category==='식대',qty=num($('expenseMealCount').value),unit=num($('expenseMealUnit').value);const amount=isMeal?qty*unit:num($('expenseAmount').value);if(!Number.isSafeInteger(amount)||amount<=0){toast('금액 또는 식사 개수와 단가를 확인해주세요.');return}const x={id:uid(),date:$('expenseDate').value,category,amount,memo:$('expenseMemo').value.trim()};if(isMeal){x.mealCount=qty;x.mealUnitPrice=unit}site().expenses.push(x);$('expenseAmount').value='';$('expenseMealCount').value='';$('expenseMemo').value='';updateExpenseMeal();save('경비를 등록했습니다.')});
+form('expenseForm',f=>{if(!canFinance)return;const category=$('expenseCategory').value,isMeal=category==='식대',qty=num($('expenseMealCount').value),unit=num($('expenseMealUnit').value);const amount=isMeal?qty*unit:num($('expenseAmount').value);if(!Number.isSafeInteger(amount)||amount<=0){toast('금액 또는 식사 개수와 단가를 확인해주세요.');return}const x={id:uid(),date:$('expenseDate').value,category,amount,memo:$('expenseMemo').value.trim()};if(isMeal){x.mealCount=qty;x.mealUnitPrice=unit}site().expenses.push(x);$('expenseAmount').value='';$('expenseMealCount').value='';$('expenseMemo').value='';updateExpenseMeal();save('경비를 등록했습니다.')});
 $('mealMonth').onchange=()=>{$('mealCopyText').hidden=true;renderMealHistory()};
 $('copyMeals').onclick=copyMealText;
 $('shareMeals').onclick=async()=>{if(navigator.share){try{await navigator.share({title:'식대 정산',text:mealText()});return}catch(e){if(e.name==='AbortError')return}}await copyMealText()};
-form('contractForm',()=>{site().contract=num($('contractAmount').value);save('계약금액을 저장했습니다.')});
-$('paymentList').addEventListener('submit',e=>{const f=e.target.closest('form[data-payment-edit]');if(!f)return;e.preventDefault();const x=site().payments.find(x=>x.id===f.dataset.paymentEdit);if(!x){toast('수정할 입금 내역이 없습니다.');return}const d=Object.fromEntries(new FormData(f));if(!f.checkValidity()||!d.date||num(d.amount)<=0)return;Object.assign(x,{date:d.date,amount:num(d.amount),memo:d.memo.trim()});paymentEditing=null;paymentDeleting=null;save('입금 내역을 수정했습니다.')});
-form('paymentForm',()=>{site().payments.push({id:uid(),date:$('paymentDate').value,amount:num($('paymentAmount').value),memo:$('paymentMemo').value.trim()});$('paymentAmount').value='';$('paymentMemo').value='';save('입금 내역을 등록했습니다.')});
+form('contractForm',()=>{if(!canFinance)return;site().contract=num($('contractAmount').value);save('계약금액을 저장했습니다.')});
+$('paymentList').addEventListener('submit',e=>{if(!canFinance)return;const f=e.target.closest('form[data-payment-edit]');if(!f)return;e.preventDefault();const x=site().payments.find(x=>x.id===f.dataset.paymentEdit);if(!x){toast('수정할 입금 내역이 없습니다.');return}const d=Object.fromEntries(new FormData(f));if(!f.checkValidity()||!d.date||num(d.amount)<=0)return;Object.assign(x,{date:d.date,amount:num(d.amount),memo:d.memo.trim()});paymentEditing=null;paymentDeleting=null;save('입금 내역을 수정했습니다.')});
+form('paymentForm',()=>{if(!canFinance)return;site().payments.push({id:uid(),date:$('paymentDate').value,amount:num($('paymentAmount').value),memo:$('paymentMemo').value.trim()});$('paymentAmount').value='';$('paymentMemo').value='';save('입금 내역을 등록했습니다.')});
 $('printBtn').onclick=()=>window.print();
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.tab||b.dataset.go){showTab(b.dataset.tab||b.dataset.go);return}const id=b.dataset.id,action=b.dataset.action;if(!action)return;const s=site();
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.tab||b.dataset.go){showTab(b.dataset.tab||b.dataset.go);return}const id=b.dataset.id,action=b.dataset.action;if(!action)return;if(!canFinance&&/Expense|Payment|Receivable/.test(action))return;const s=site();
  if(action==='editDay'){$('attDate').value=id;renderAttendance();showTab('attendance');$('attendance').scrollIntoView({behavior:'smooth',block:'start'});return}
  if(action==='deleteDay'){if(confirm(id+' 출역 기록을 삭제할까요?')){s.attendance=s.attendance.filter(a=>a.date!==id);save('삭제했습니다.')}return}
  if(action==='manageTeam'){managedSupportTeam=id;renderSupportManage();$('supportManageDialog').showModal();return}
@@ -353,14 +536,14 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 function valid(v){const st=x=>typeof x==='string'&&x.length>0,nn=x=>typeof x==='number'&&Number.isFinite(x)&&x>=0,date=x=>st(x)&&/^\d{4}-\d{2}-\d{2}$/.test(x),ids=x=>x.every(y=>st(y.id))&&new Set(x.map(y=>y.id)).size===x.length;return v&&v.version===1&&Array.isArray(v.sites)&&v.sites.length>0&&ids(v.sites)&&v.sites.some(s=>s.id===v.selected)&&(v.receivables===undefined||(Array.isArray(v.receivables)&&ids(v.receivables)&&v.receivables.every(x=>validReceivable(x.date,x.name,x.amount)&&typeof x.memo==='string'&&typeof x.received==='boolean')))&&v.sites.every(s=>st(s.name)&&nn(s.contract)&&['workers','attendance','plans','expenses','payments'].every(k=>Array.isArray(s[k])&&ids(s[k]))&&(s.support===undefined||(Array.isArray(s.support)&&ids(s.support)&&s.support.every(x=>date(x.date)&&st(x.team)&&st(x.name)&&nn(x.units)&&x.units>0&&nn(x.rate)&&(x.received===undefined||typeof x.received==='boolean')&&typeof x.memo==='string')))&&(s.guestWorkers===undefined||(Array.isArray(s.guestWorkers)&&ids(s.guestWorkers)&&s.guestWorkers.every(x=>validGuest(x.date,x.name,x.amount)&&(x.team===undefined||typeof x.team==='string')&&typeof x.memo==='string')))&&s.workers.every(w=>st(w.name)&&nn(w.rate))&&s.attendance.every(a=>st(a.workerId)&&s.workers.some(w=>w.id===a.workerId)&&st(a.name)&&date(a.date)&&nn(a.units)&&nn(a.rate))&&s.plans.every(p=>st(p.name)&&nn(p.total)&&p.total>0&&nn(p.done)&&p.done<=p.total&&nn(p.price))&&s.expenses.every(e=>date(e.date)&&st(e.category)&&nn(e.amount)&&typeof e.memo==='string')&&s.payments.every(p=>date(p.date)&&nn(p.amount)&&typeof p.memo==='string'))}
 $('backupBtn').onclick=()=>{const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='도배현장관리-백업-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('백업 파일 저장을 시작했습니다.')};
 $('restoreBtn').onclick=()=>$('restoreFile').click();
-$('restoreFile').onchange=async e=>{let f=e.target.files[0];e.target.value='';if(!f)return;try{let v=JSON.parse(await f.text());if(!valid(v))throw Error();if(!confirm('백업 데이터로 현재 모든 현장 기록과 받을 돈 메모를 교체할까요? 기존 데이터는 먼저 백업해주세요.'))return;db=normalize(v);save('백업을 불러왔습니다.')}catch{toast('올바른 현장관리 백업 파일인지 확인해주세요.')}};
+$('restoreFile').onchange=async e=>{let f=e.target.files[0];e.target.value='';if(!f)return;try{let v=JSON.parse(await f.text());if(!valid(v))throw Error();if(!confirm('이 백업 파일을 현재 로그인 계정의 서버에 저장하고 기존 서버 기록을 교체할까요? 기존 데이터를 먼저 백업해주세요.'))return;db=normalize(canFinance?v:Membership.combine(Membership.split(v,'employee').core,null,'employee'));save('백업을 불러왔습니다.')}catch{toast('올바른 현장관리 백업 파일인지 확인해주세요.')}};
 // Reset only the selected site's records, preserving the existing storage schema.
 let resetTargetId=null;
 $('resetSiteBtn').onclick=()=>{
  const s=site();
  resetTargetId=s.id;
  $('resetSiteName').textContent=s.name;
- $('resetSiteCounts').textContent='출역 '+s.attendance.length+'건 · 지원 온 작업자 '+s.guestWorkers.length+'건 · 타팀 지원 '+s.support.length+'건 · 경비 '+s.expenses.length+'건 · 입금 '+s.payments.length+'건';
+ $('resetSiteCounts').textContent='출역 '+s.attendance.length+'건 · 지원 온 작업자 '+s.guestWorkers.length+'건 · 타팀 지원 '+s.support.length+'건'+(canFinance?' · 경비 '+s.expenses.length+'건 · 입금 '+s.payments.length+'건':'');
  if(Array.isArray(s.incomingSupport)&&s.incomingSupport.length)$('resetSiteCounts').textContent+=' · 이전 지원 온 기록 '+s.incomingSupport.length+'건';
  $('resetContract').checked=false;
  $('resetConfirmed').checked=false;
@@ -375,10 +558,9 @@ $('confirmResetSite').onclick=()=>{
  if(!$('resetConfirmed').checked||!resetTargetId||db.selected!==resetTargetId)return;
  const next=JSON.parse(JSON.stringify(db)),target=next.sites.find(s=>s.id===resetTargetId);
  if(!target)return;
- for(const k of ['attendance','guestWorkers','support','plans','expenses','payments'])target[k]=[];
- if(Array.isArray(target.incomingSupport))target.incomingSupport=[];
- if($('resetContract').checked)target.contract=0;
- try{localStorage.setItem(key,JSON.stringify(next))}catch{toast('초기화 실패: 저장 공간을 확인해주세요. 기존 기록은 유지됩니다.');return}
+ for(const k of (canFinance?['attendance','guestWorkers','support','plans','expenses','payments']:['attendance','guestWorkers','support']))target[k]=[];
+ if(canFinance&&Array.isArray(target.incomingSupport))target.incomingSupport=[];
+ if(canFinance&&$('resetContract').checked)target.contract=0;
  db=next;
  paymentEditing=null;paymentDeleting=null;managedSupportTeam=null;editHandler=null;editSave=null;
  for(const id of ['supportForm','guestForm','expenseForm','paymentForm'])$(id).reset();
@@ -386,10 +568,48 @@ $('confirmResetSite').onclick=()=>{
  updateExpenseMeal();
  $('mealCopyText').value='';
  $('resetSiteDialog').close();
- $('saveStatus').textContent='자동 저장';
- render();
- toast('현재 현장 입력값을 초기화했습니다.');
+ save('현재 현장 입력값을 초기화했습니다.');
 };
+document.querySelectorAll('#tabs button[data-tab]').forEach(b=>b.hidden=!allowed.includes(b.dataset.tab));
+document.querySelectorAll('[data-finance]').forEach(e=>e.hidden=!canFinance);
+if(!canFinance){$('resetText').textContent='현재 현장의 출역, 지원 온 작업자, 타팀 지원 기록을 초기화합니다. 작업자와 다른 현장은 유지됩니다.';$('metrics').style.gridTemplateColumns='1fr';}
+$('adminLegacy').hidden=true;
+if(role==='admin'){
+ try{if(localStorage.getItem('dobae-field-manager-v1'))$('adminLegacy').hidden=false}catch{}
+}
+$('legacyImport').onclick=async()=>{
+ if(role!=='admin')return;
+ if(pending||saving){toast('현재 서버 저장이 끝난 후 가져와 주세요.');return}
+ try{
+  const raw=localStorage.getItem('dobae-field-manager-v1');
+  if(!raw)throw Error('이 기기의 기존 기록이 없습니다. 기존 앱 백업 파일을 불러와주세요.');
+  const previous=JSON.parse(raw);
+  if(!valid(previous))throw Error('기존 기록 형식을 확인해주세요. 백업 파일을 이용해주세요.');
+  if(!confirm('이 기기에 있던 기존 현장 '+previous.sites.length+'개와 모든 관련 기록을 현재 관리자 계정의 서버로 옮길까요? 이미 서버에 저장한 현장 기록은 이 데이터로 교체됩니다. 기존 휴대폰 데이터는 지우지 않습니다.'))return;
+  db=normalize(previous);
+  const ok=await save('기존 현장 기록을 서버에 저장했습니다.');
+  if(ok){$('adminLegacy').hidden=true}
+ }catch(e){toast(e.message||'기록을 가져올 수 없습니다.')}
+};
+let memberLoading=false;
+async function loadMembers(){
+ if(role!=='admin'||memberLoading)return;
+ memberLoading=true;$('memberList').textContent='회원 목록 불러오는 중…';
+ try{
+  const rows=await Membership.api('/rest/v1/dobae_members?select=id,email,display_name,role,status,created_at&order=created_at.desc');
+  $('memberList').innerHTML=rows.length?rows.map(m=>'<div class="member-item"><div><strong>'+esc(m.display_name||m.email)+'</strong><p class="muted">'+esc(m.email)+'</p><span class="member-tag '+esc(m.status)+'">'+esc(({pending:'승인 대기',approved:'승인 완료',blocked:'사용 중지'})[m.status]||m.status)+'</span></div>'+(m.role==='admin'?'<span class="member-tag approved">관리자</span>':'<div class="member-controls"><label for="role-'+esc(m.id)+'">회원 등급</label><select id="role-'+esc(m.id)+'"><option value="employee"'+(m.role==='employee'?' selected':'')+'>일반 직원</option><option value="foreman"'+(m.role==='foreman'?' selected':'')+'>반장</option></select><div class="row"><button type="button" data-member-id="'+esc(m.id)+'" data-member-status="approved" class="primary small">승인 / 변경</button><button type="button" data-member-id="'+esc(m.id)+'" data-member-status="blocked" class="danger small">사용 중지</button></div></div>')+'</div>').join(''):empty('가입한 회원이 없습니다.');
+ }catch(e){$('memberList').textContent='회원 목록을 가져오지 못했습니다: '+e.message}
+ finally{memberLoading=false}
+}
+$('refreshMembers').onclick=loadMembers;
+$('memberList').addEventListener('click',async e=>{
+ const b=e.target.closest('button[data-member-id]');if(!b||role!=='admin')return;
+ const id=b.dataset.memberId,status=b.dataset.memberStatus,newRole=$('role-'+id).value;
+ if(!confirm(status==='blocked'?'이 회원의 사용을 중지할까요?':'선택한 등급으로 회원을 승인할까요?'))return;
+ b.disabled=true;
+ try{await Membership.rpc('dobae_set_member',{member_id:id,new_role:newRole,new_status:status});toast('회원 권한을 변경했습니다.');await loadMembers()}
+ catch(e){toast('권한 변경 실패: '+e.message);b.disabled=false}
+});
 showTab('attendance');render();
 
 let installPrompt=null;
@@ -400,6 +620,10 @@ window.addEventListener('appinstalled',()=>{installPrompt=null;$('installApp').h
 $('installApp').onclick=async()=>{if(installPrompt){try{await installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;return}catch{installPrompt=null}}$('installHelp').hidden=false;$('installHelp').scrollIntoView({behavior:'smooth',block:'center'})};
 $('closeInstallHelp').onclick=()=>$('installHelp').hidden=true;
 updateInstall();
-if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{});}
 
+
+}
+
+Membership.bind();
+if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{});}
 </script></body></html>

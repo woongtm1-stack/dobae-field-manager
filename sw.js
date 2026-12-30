@@ -1,6 +1,6 @@
-/* Independent GitHub Pages version, offline app shell only. Records stay in localStorage. */
+/* Independent GitHub Pages version, offline app shell only. Only public shell files are cached; authenticated server data is never handled. */
 const PREFIX = 'dobae-field-manager:' + self.registration.scope + ':';
-const CACHE = PREFIX + 'v16';
+const CACHE = PREFIX + 'v17';
 const SHELL = ['index.html','app.js','manifest.webmanifest','icon-192.png','icon-512.png','apple-touch-icon.png'];
 const APP_URL = new URL('index.html',self.registration.scope).href;
 self.addEventListener('install', event => {
@@ -12,7 +12,7 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const req=event.request, url=new URL(req.url);
   if(req.method!=='GET'||url.origin!==self.location.origin||!url.href.startsWith(self.registration.scope))return;
-  if(req.mode==='navigate'){
+  if(req.mode==='navigate'&&(url.pathname===new URL(self.registration.scope).pathname||url.pathname===new URL(APP_URL).pathname)){
     event.respondWith(fetch(req,{cache:"no-store"}).then(response=>{
       if(!response.ok)throw Error('Network unavailable');
       if(!response.redirected&&response.headers.get('content-type')?.includes('text/html')) {
