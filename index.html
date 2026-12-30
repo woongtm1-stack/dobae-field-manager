@@ -99,7 +99,11 @@
 <h2 id="loginTitle">로그인</h2><form id="loginForm"><div id="authNameField" class="field" hidden><label for="authName">이름 / 팀명</label><input id="authName" autocomplete="name" placeholder="이름 또는 팀명"></div>
 <div class="field"><label for="authEmail">이메일</label><input id="authEmail" type="email" autocomplete="username" required placeholder="이메일 주소"></div>
 <div class="field"><label for="authPassword">비밀번호</label><input id="authPassword" type="password" autocomplete="current-password" required placeholder="비밀번호"></div>
-<label style="display:flex;align-items:center;gap:8px;font-weight:500"><input type="checkbox" id="rememberLogin" style="width:18px;min-height:18px;flex:none"> 개인 기기에서 로그인 유지</label><button class="primary" id="loginSubmit" type="submit">로그인</button></form><button id="switchAuth" type="button" class="secondary">처음 이용해요 · 회원가입</button><p class="member-notice" id="loginNotice" role="status" hidden></p><p class="muted">가입 시 이메일을 인증한 후 관리자 승인을 기다려주세요.</p></section></div>
+<label style="display:flex;align-items:center;gap:8px;font-weight:500"><input type="checkbox" id="rememberLogin" style="width:18px;min-height:18px;flex:none"> 개인 기기에서 로그인 유지</label><button class="primary" id="loginSubmit" type="submit">로그인</button></form><button id="switchAuth" type="button" class="secondary">처음 이용해요 · 회원가입</button><button id="openOtp" type="button" style="background:#fff;border:1px solid #dce4ee;color:#16375d">이메일 인증번호 받기 / 입력</button>
+<form id="otpForm" hidden><div class="field"><label for="otpEmail">가입한 이메일</label><input id="otpEmail" type="email" autocomplete="email" required placeholder="이메일 주소"></div>
+<div class="field"><label for="otpCode">이메일 인증번호 (6자리)</label><input id="otpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="000000" required style="font-size:23px;letter-spacing:5px;font-variant-numeric:tabular-nums"></div>
+<button class="primary" id="verifyOtp" type="submit">인증번호 확인</button><button type="button" class="secondary" id="resendOtp">인증번호 다시 받기</button><button type="button" id="backLogin" style="background:#fff;border:1px solid #dce4ee">로그인으로 돌아가기</button>
+<p class="member-notice" id="otpNotice" role="status" aria-live="polite" hidden></p></form><p class="member-notice" id="loginNotice" role="status" hidden></p><p class="muted">가입 시 이메일의 6자리 인증번호를 입력한 후 관리자 승인을 기다려주세요. 인증메일이 없으면 스팸메일함을 확인해주세요.</p></section></div>
 <div id="waitArea" class="auth-wrap" hidden><section class="card auth-card"><h2 id="waitTitle">승인 대기</h2><p id="waitMessage"></p><button type="button" id="waitRefresh" class="primary">승인 상태 다시 확인</button><button type="button" id="waitLogout">로그아웃</button></section></div>
 <div class="accountbar" id="accountBar" hidden><div><strong id="memberName"></strong> <span id="memberRole" class="member-tag approved"></span></div><button type="button" id="accountLogout" class="small">로그아웃</button></div>
 <main id="workspace" hidden><section id="syncWarning" class="card" hidden><h3>서버에 저장되지 않은 변경사항</h3><p id="syncMessage"></p><button id="retrySave" type="button" class="primary">저장 재시도</button><p class="muted">아래 데이터 백업에서 현재 기록을 파일로 저장할 수 있습니다.</p></section>
@@ -114,7 +118,7 @@
 <section class="card panel" id="expenses" hidden><h2>경비 등록</h2><form id="expenseForm" class="formbox"><div class="grid"><div class="field"><label for="expenseDate">날짜</label><input id="expenseDate" type="date" required></div><div class="field"><label for="expenseCategory">경비 구분</label><select id="expenseCategory"><option>식대</option><option>유류비</option><option>자재비</option><option>숙박비</option><option>장비비</option><option>기타 경비</option></select></div><div class="field" id="mealCountField"><label for="expenseMealCount">식사 개수</label><input id="expenseMealCount" type="number" min="1" step="1" inputmode="numeric" placeholder="예: 5"></div><div class="field" id="mealUnitField"><label for="expenseMealUnit">개당 단가 (원)</label><input id="expenseMealUnit" type="number" min="1" step="1" inputmode="numeric" value="8000"></div><div class="field"><label for="expenseAmount">금액 (원)</label><input id="expenseAmount" type="number" min="1" step="1" inputmode="numeric" placeholder="예: 50000" required></div><div class="field"><label for="expenseMemo">내용</label><input id="expenseMemo" placeholder="선택 입력"></div></div><div class="row"><button class="primary" style="width:100%">+ 경비 등록</button></div></form><div class="line"></div><div class="sectionhead"><h3>식대 정산</h3><select id="mealMonth" aria-label="식대 조회 월" style="width:auto;max-width:160px"></select></div><div id="mealTotals" class="grid grid3" style="margin-bottom:12px"></div><div id="mealHistory" class="history"></div><div class="row" style="margin-top:12px"><button class="primary" id="copyMeals" style="flex:1">식대 내역 복사</button><button class="secondary" id="shareMeals" style="flex:1">식대 내역 공유</button></div><textarea id="mealCopyText" aria-label="복사용 식대 정산 내역" readonly hidden style="width:100%;min-height:160px;margin-top:10px;padding:12px;font:inherit;border:1px solid var(--line);border-radius:8px"></textarea><p class="muted">같은 날짜의 식대와 개수는 합산하며, 식사 일수는 하루로 계산합니다. 복사한 내역을 카톡이나 문자에 붙여 넣을 수 있습니다.</p><div class="line"></div><div class="sectionhead"><h3>경비 내역</h3><strong id="expenseTotal" class="blue"></strong></div><div id="expenseBreakdown" class="grid"></div><div id="expenseList" class="records"></div></section>
 <section class="card panel" id="settlement" hidden><h2>공사비 및 정산</h2><form id="contractForm" class="formbox"><label for="contractAmount">계약금액 (원)</label><div class="row"><input id="contractAmount" type="number" min="0" step="1" inputmode="numeric" placeholder="총 계약금액"><button class="primary">저장</button></div></form><div class="line"></div><h3>입금 · 중간정산 등록</h3><form id="paymentForm" class="formbox"><div class="grid"><div class="field"><label for="paymentDate">입금 날짜</label><input id="paymentDate" type="date" required></div><div class="field"><label for="paymentAmount">입금 금액 (원)</label><input id="paymentAmount" type="number" min="1" step="1" inputmode="numeric" required placeholder="예: 1000000"></div><div class="field span2"><label for="paymentMemo">내용</label><input id="paymentMemo" placeholder="예: 1차 중간정산"></div></div><div class="row"><button class="primary" style="width:100%">+ 입금 등록</button></div></form><div class="sectionhead" style="margin-top:20px"><h3>입금 내역</h3></div><div id="paymentList" class="records" aria-label="입금 내역"></div><div class="line"></div><button id="printBtn" style="width:100%">현장 정산 내역 인쇄 / PDF 저장</button></section>
 <section class="card panel" id="receivables" hidden><div class="sectionhead"><h2>받을 돈 메모</h2><span class="sitebadge">전체 현장 공통</span></div><div class="grid receivable-summary" id="receivableTotals"></div><form class="formbox receivable-form" id="receivableForm" novalidate><h3>받을 돈 등록</h3><div class="grid"><div class="field"><label for="receivableDate">날짜</label><input type="date" id="receivableDate" required></div><div class="field"><label for="receivableName">받을 사람 / 업체명</label><input id="receivableName" list="receivableNames" placeholder="예: 김반장" required><datalist id="receivableNames"></datalist></div><div class="field span2"><label for="receivableAmount">금액 (원)</label><input type="text" id="receivableAmount" inputmode="numeric" autocomplete="off" placeholder="예: 250,000" required></div><div class="field span2"><label for="receivableMemo">메모</label><textarea id="receivableMemo" placeholder="선택 입력"></textarea></div></div><div class="row"><button type="submit" class="primary" style="width:100%">+ 등록</button></div><p id="receivableFeedback" class="receivable-feedback" role="status" aria-live="polite" hidden></p></form><div class="sectionhead"><h3>받을 돈 기록</h3><select id="receivableFilter" aria-label="입금 여부 필터" style="width:auto;max-width:160px"><option value="all">전체</option><option value="unpaid">미수만 보기</option><option value="paid">받은 돈만 보기</option></select></div><div class="records" id="receivableList"></div><p class="muted">현장 선택과 관계없이 한곳에서 관리하며, 기존 인건비·경비·공사비용 집계에는 반영되지 않습니다.</p></section>
-<section class="card panel" id="members" hidden><div class="sectionhead"><h2>회원관리</h2><button id="refreshMembers" type="button" class="small secondary">새로고침</button></div><p class="muted">반장 / 일반 직원 등급을 지정하고 승인하거나 사용을 중지할 수 있습니다.</p><div id="memberList"></div></section><section class="card noprint" id="adminLegacy" hidden><h2>기존 휴대폰 기록 가져오기</h2><p class="muted" style="margin:0 0 12px">이 기기에 저장된 V16 현장 기록을 현재 관리자 계정의 서버에 등록합니다. 기존 휴대폰 기록은 지우지 않습니다. 이미 서버에 기록이 있는 경우 교체되므로 먼저 백업해주세요.</p><button type="button" id="legacyImport" class="primary" style="width:100%">기존 현장 데이터 가져오기</button></section><section class="card noprint"><h2>데이터 백업</h2><div class="row"><button id="backupBtn" class="secondary" style="flex:1">백업 파일 저장</button><button id="restoreBtn" class="secondary" style="flex:1">백업 불러오기</button><input type="file" id="restoreFile" accept=".json,application/json" class="fileinput"></div><p class="muted">기기를 변경하거나 브라우저 데이터를 지우기 전에 백업 파일을 저장해주세요.</p></section><section class="card noprint"><h2>입력값 초기화</h2><p class="muted" id="resetText" style="margin:0 0 12px">현재 선택한 현장의 출역, 지원 온 작업자, 타팀 지원, 경비(식대 포함), 입금 내역을 초기화합니다. 현장명, 등록 작업자와 일당, 다른 현장 데이터 및 받을 돈 메모는 유지됩니다. 계약금액은 확인창에서 초기화 여부를 선택할 수 있습니다.</p><button type="button" id="resetSiteBtn" class="danger" style="width:100%">현재 현장 입력값 전체 초기화</button></section><section class="card noprint" id="installHelp" hidden><div class="sectionhead"><h2>휴대폰 홈 화면에 설치</h2><button class="small" id="closeInstallHelp">닫기</button></div><h3>안드로이드 (Chrome)</h3><p>브라우저 오른쪽 위 ⋮ 메뉴에서 <strong>홈 화면에 추가</strong> 또는 <strong>앱 설치</strong>를 선택하세요.</p><h3 style="margin-top:16px">아이폰 (Safari)</h3><p>하단 공유 버튼을 누르고 <strong>홈 화면에 추가</strong>를 선택하세요.</p><p class="muted">앱 로그인과 서버 저장에는 인터넷 연결이 필요합니다. 저장한 기록은 같은 계정으로 로그인해 확인할 수 있습니다.</p></section><div class="footer">신축 도배 현장관리 · V17</div>
+<section class="card panel" id="members" hidden><div class="sectionhead"><h2>회원관리</h2><button id="refreshMembers" type="button" class="small secondary">새로고침</button></div><p class="muted">반장 / 일반 직원 등급을 지정하고 승인하거나 사용을 중지할 수 있습니다.</p><div id="memberList"></div></section><section class="card noprint" id="adminLegacy" hidden><h2>기존 휴대폰 기록 가져오기</h2><p class="muted" style="margin:0 0 12px">이 기기에 저장된 V16 현장 기록을 현재 관리자 계정의 서버에 등록합니다. 기존 휴대폰 기록은 지우지 않습니다. 이미 서버에 기록이 있는 경우 교체되므로 먼저 백업해주세요.</p><button type="button" id="legacyImport" class="primary" style="width:100%">기존 현장 데이터 가져오기</button></section><section class="card noprint"><h2>데이터 백업</h2><div class="row"><button id="backupBtn" class="secondary" style="flex:1">백업 파일 저장</button><button id="restoreBtn" class="secondary" style="flex:1">백업 불러오기</button><input type="file" id="restoreFile" accept=".json,application/json" class="fileinput"></div><p class="muted">기기를 변경하거나 브라우저 데이터를 지우기 전에 백업 파일을 저장해주세요.</p></section><section class="card noprint"><h2>입력값 초기화</h2><p class="muted" id="resetText" style="margin:0 0 12px">현재 선택한 현장의 출역, 지원 온 작업자, 타팀 지원, 경비(식대 포함), 입금 내역을 초기화합니다. 현장명, 등록 작업자와 일당, 다른 현장 데이터 및 받을 돈 메모는 유지됩니다. 계약금액은 확인창에서 초기화 여부를 선택할 수 있습니다.</p><button type="button" id="resetSiteBtn" class="danger" style="width:100%">현재 현장 입력값 전체 초기화</button></section><section class="card noprint" id="installHelp" hidden><div class="sectionhead"><h2>휴대폰 홈 화면에 설치</h2><button class="small" id="closeInstallHelp">닫기</button></div><h3>안드로이드 (Chrome)</h3><p>브라우저 오른쪽 위 ⋮ 메뉴에서 <strong>홈 화면에 추가</strong> 또는 <strong>앱 설치</strong>를 선택하세요.</p><h3 style="margin-top:16px">아이폰 (Safari)</h3><p>하단 공유 버튼을 누르고 <strong>홈 화면에 추가</strong>를 선택하세요.</p><p class="muted">앱 로그인과 서버 저장에는 인터넷 연결이 필요합니다. 저장한 기록은 같은 계정으로 로그인해 확인할 수 있습니다.</p></section><div class="footer">신축 도배 현장관리 · V18</div>
 </main><dialog class="modal" id="resetSiteDialog" aria-labelledby="resetSiteTitle"><h2 id="resetSiteTitle">현재 현장 입력값 초기화</h2><p style="overflow-wrap:anywhere">대상 현장: <strong id="resetSiteName"></strong></p><p id="resetSiteCounts" class="muted"></p><p class="muted">현장명과 작업자·일당은 유지됩니다. 삭제된 기록은 백업 파일이 없으면 복구할 수 없습니다.</p><label data-finance style="display:flex;align-items:center;gap:8px;margin-top:16px;font-weight:500"><input type="checkbox" id="resetContract" style="width:20px;min-height:20px;flex:none"> 계약금액도 0원으로 초기화</label><button type="button" id="resetBackup" class="secondary" style="width:100%;margin-top:12px">초기화 전 백업 파일 저장</button><label style="display:flex;align-items:center;gap:8px;margin-top:16px;font-weight:500"><input type="checkbox" id="resetConfirmed" style="width:20px;min-height:20px;flex:none"> 삭제 내용을 확인했습니다.</label><div class="row"><button type="button" id="cancelResetSite" autofocus>취소</button><button type="button" id="confirmResetSite" class="danger" disabled>초기화 실행</button></div></dialog><dialog class="modal" id="supportManageDialog" style="width:min(620px,calc(100% - 28px));max-height:85dvh;overflow:auto"><div class="sectionhead"><h2 id="supportManageTitle">지원 기록 관리</h2><button id="closeSupportManage" class="small" type="button">닫기</button></div><div id="supportHistory" class="records"></div></dialog><dialog class="modal" id="editDialog"><form id="editForm"><h2 id="editTitle"></h2><div id="editFields"></div><div class="row"><button type="button" id="cancelEdit">취소</button><button class="primary">저장</button></div></form></dialog><div id="toast" class="toast" role="status" hidden></div>
 <script>
 'use strict';
@@ -175,6 +179,7 @@ const Membership=(()=>{
  }
  const setNotice=(msg,ok=false)=>{$('loginNotice').textContent=msg;$('loginNotice').className='member-notice '+(ok?'ok':'error');$('loginNotice').hidden=false};
  function showLogin(msg){
+   $('otpForm').hidden=true;$('loginForm').hidden=false;$('switchAuth').hidden=false;$('openOtp').hidden=false;
    $('loginArea').hidden=false;$('waitArea').hidden=true;$('workspace').hidden=true;$('accountBar').hidden=true;
    if(msg)setNotice(msg);
  }
@@ -208,15 +213,64 @@ const Membership=(()=>{
    location.reload();
  }
  function bind(){
-   let signup=false;
+   let signup=false,otpBusy=false,lastSend=0,lastEmail='';
    const hash=new URLSearchParams(location.hash.slice(1));
    if(hash.has('access_token')||hash.has('refresh_token')||hash.has('error_code')){
      try{history.replaceState(null,'',location.pathname+location.search)}catch{}
      clear();
-     if(hash.has('error_code'))setNotice('인증 링크가 만료됐거나 사용할 수 없습니다. 관리자에게 문의해주세요.');
+     if(hash.has('error_code'))setNotice('인증 링크가 만료됐거나 사용할 수 없습니다. 이메일 인증번호를 다시 받아주세요.');
      else if(hash.get('type')==='signup')setNotice('이메일 인증을 마쳤습니다. 가입한 이메일과 비밀번호로 로그인해주세요.',true);
    }
-   $('switchAuth').onclick=()=>{signup=!signup;$('authNameField').hidden=!signup;$('loginTitle').textContent=signup?'사용 권한 신청':'로그인';$('loginSubmit').textContent=signup?'회원가입 / 승인 신청':'로그인';$('switchAuth').textContent=signup?'이미 가입했어요 · 로그인':'처음 이용해요 · 회원가입';$('loginNotice').hidden=true};
+   const otpNotice=(msg,ok=false)=>{$('otpNotice').textContent=msg;$('otpNotice').className='member-notice '+(ok?'ok':'error');$('otpNotice').hidden=false};
+   function mode(isSignup){
+     signup=isSignup;$('loginForm').hidden=false;$('otpForm').hidden=true;$('switchAuth').hidden=false;$('openOtp').hidden=false;
+     $('authNameField').hidden=!signup;$('loginTitle').textContent=signup?'사용 권한 신청':'로그인';
+     $('loginSubmit').textContent=signup?'회원가입 / 인증번호 발송':'로그인';
+     $('switchAuth').textContent=signup?'이미 가입했어요 · 로그인':'처음 이용해요 · 회원가입';
+     $('authPassword').autocomplete=signup?'new-password':'current-password';
+     $('loginNotice').hidden=true;
+   }
+   function showOtp(email,sent=false){
+     $('loginForm').hidden=true;$('switchAuth').hidden=true;$('openOtp').hidden=true;$('loginNotice').hidden=true;
+     $('otpForm').hidden=false;$('loginTitle').textContent='이메일 인증';$('otpEmail').value=email||'';$('otpCode').value='';$('otpNotice').hidden=true;
+     if(sent)otpNotice('인증번호를 보냈습니다. 받은메일함 또는 스팸메일함에 있는 최신 6자리 번호를 입력해주세요.',true);
+     else otpNotice('가입할 때 입력한 이메일을 확인하고 인증번호를 다시 받아주세요.',true);
+   }
+   function sentNow(email){lastEmail=email.toLowerCase();lastSend=Date.now()}
+   function busy(v){otpBusy=v;$('verifyOtp').disabled=v;$('resendOtp').disabled=v;$('backLogin').disabled=v}
+   $('switchAuth').onclick=()=>mode(!signup);
+   $('openOtp').onclick=()=>{rememberLogin=$('rememberLogin').checked;showOtp($('authEmail').value.trim())};
+   $('backLogin').onclick=()=>{$('authEmail').value=$('otpEmail').value.trim();mode(false)};
+   $('resendOtp').onclick=async()=>{
+     if(otpBusy)return;
+     const email=$('otpEmail').value.trim();
+     if(!email||!$('otpEmail').checkValidity()){otpNotice('올바른 이메일 주소를 입력해주세요.');return}
+     const remaining=Math.ceil((60000-(Date.now()-lastSend))/1000);
+     if(email.toLowerCase()===lastEmail&&remaining>0){otpNotice(remaining+'초 후에 다시 요청해주세요.');return}
+     busy(true);
+     try{
+       await request('/auth/v1/resend','POST',{type:'signup',email});
+       sentNow(email);$('otpCode').value='';
+       otpNotice('가입한 미인증 계정이라면 새 인증번호가 발송됩니다. 스팸메일함도 확인해주세요. 이미 인증했다면 로그인하세요.',true);
+     }catch(e){otpNotice(e.status===429||e.code==='over_email_send_rate_limit'?'메일 발송 요청이 많습니다. 잠시 후 다시 시도해주세요.':'인증번호를 보내지 못했습니다. '+message(e))}
+     finally{busy(false)}
+   };
+   $('otpForm').onsubmit=async e=>{
+     e.preventDefault();if(otpBusy)return;
+     const email=$('otpEmail').value.trim(),token=$('otpCode').value.trim();
+     if(!email||!$('otpEmail').checkValidity()||!/^\d{6}$/.test(token)){otpNotice('이메일 주소와 6자리 인증번호를 확인해주세요.');return}
+     busy(true);$('otpNotice').hidden=true;
+     try{
+       const data=await request('/auth/v1/verify','POST',{email,token,type:'email'});
+       if(!data?.access_token)throw Error('인증 결과를 읽지 못했습니다. 로그인에서 다시 확인해주세요.');
+       remember(data);$('otpCode').value='';
+       await openWorkspace();
+     }catch(e){
+       if(e.status===400||e.status===403||e.code==='otp_expired')otpNotice('인증번호가 맞지 않거나 만료되었습니다. 최신 메일의 번호를 확인하거나 다시 받으세요.');
+       else if(e.status===429)otpNotice('인증 시도가 많습니다. 잠시 후 다시 시도해주세요.');
+       else otpNotice(message(e));
+     }finally{busy(false)}
+   };
    $('loginForm').onsubmit=async e=>{
      e.preventDefault();const email=$('authEmail').value.trim(),password=$('authPassword').value,display_name=$('authName').value.trim();
      if(!email||!password||signup&&!display_name){setNotice('필수 정보를 입력해주세요.');return}
@@ -227,13 +281,18 @@ const Membership=(()=>{
          const data=await request('/auth/v1/signup','POST',{email,password,data:{display_name}});
          $('authPassword').value='';
          if(data?.access_token){remember(data);await openWorkspace()}
-         else setNotice('가입 요청을 보냈습니다. 이메일 확인 후 로그인하고 관리자 승인을 기다려주세요.',true);
+         else {sentNow(email);showOtp(email,true)}
        }else{
          remember(await request('/auth/v1/token?grant_type=password','POST',{email,password}));
          $('authPassword').value='';await openWorkspace();
        }
-     }catch(e){setNotice(message(e));if(!signup&&e.status===400)setNotice('이메일 또는 비밀번호를 확인해주세요. 이메일 인증이 필요한 계정일 수도 있습니다.')}
-     finally{$('loginSubmit').disabled=false}
+     }catch(e){
+       if(!signup&&(e.code==='email_not_confirmed'||/email not confirmed/i.test(message(e)))){
+         $('authPassword').value='';showOtp(email);
+       }else if(!signup&&e.status===400)setNotice('이메일 또는 비밀번호를 확인해주세요. 이메일 미인증이라면 아래 인증번호 받기를 눌러주세요.');
+       else if(e.status===429)setNotice('요청이 너무 많습니다. 잠시 후 다시 시도해주세요.');
+       else setNotice(message(e));
+     }finally{$('loginSubmit').disabled=false}
    };
    $('accountLogout').onclick=signOut;$('waitLogout').onclick=signOut;
    $('waitRefresh').onclick=async()=>{if(started){if(guard()&&!confirm('저장되지 않은 변경사항이 있어요. 새로 열까요?'))return;location.reload();return}try{await openWorkspace()}catch(e){$('waitMessage').textContent=message(e)}};

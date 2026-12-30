@@ -56,6 +56,7 @@ const Membership=(()=>{
  }
  const setNotice=(msg,ok=false)=>{$('loginNotice').textContent=msg;$('loginNotice').className='member-notice '+(ok?'ok':'error');$('loginNotice').hidden=false};
  function showLogin(msg){
+   $('otpForm').hidden=true;$('loginForm').hidden=false;$('switchAuth').hidden=false;$('openOtp').hidden=false;
    $('loginArea').hidden=false;$('waitArea').hidden=true;$('workspace').hidden=true;$('accountBar').hidden=true;
    if(msg)setNotice(msg);
  }
@@ -89,15 +90,64 @@ const Membership=(()=>{
    location.reload();
  }
  function bind(){
-   let signup=false;
+   let signup=false,otpBusy=false,lastSend=0,lastEmail='';
    const hash=new URLSearchParams(location.hash.slice(1));
    if(hash.has('access_token')||hash.has('refresh_token')||hash.has('error_code')){
      try{history.replaceState(null,'',location.pathname+location.search)}catch{}
      clear();
-     if(hash.has('error_code'))setNotice('인증 링크가 만료됐거나 사용할 수 없습니다. 관리자에게 문의해주세요.');
+     if(hash.has('error_code'))setNotice('인증 링크가 만료됐거나 사용할 수 없습니다. 이메일 인증번호를 다시 받아주세요.');
      else if(hash.get('type')==='signup')setNotice('이메일 인증을 마쳤습니다. 가입한 이메일과 비밀번호로 로그인해주세요.',true);
    }
-   $('switchAuth').onclick=()=>{signup=!signup;$('authNameField').hidden=!signup;$('loginTitle').textContent=signup?'사용 권한 신청':'로그인';$('loginSubmit').textContent=signup?'회원가입 / 승인 신청':'로그인';$('switchAuth').textContent=signup?'이미 가입했어요 · 로그인':'처음 이용해요 · 회원가입';$('loginNotice').hidden=true};
+   const otpNotice=(msg,ok=false)=>{$('otpNotice').textContent=msg;$('otpNotice').className='member-notice '+(ok?'ok':'error');$('otpNotice').hidden=false};
+   function mode(isSignup){
+     signup=isSignup;$('loginForm').hidden=false;$('otpForm').hidden=true;$('switchAuth').hidden=false;$('openOtp').hidden=false;
+     $('authNameField').hidden=!signup;$('loginTitle').textContent=signup?'사용 권한 신청':'로그인';
+     $('loginSubmit').textContent=signup?'회원가입 / 인증번호 발송':'로그인';
+     $('switchAuth').textContent=signup?'이미 가입했어요 · 로그인':'처음 이용해요 · 회원가입';
+     $('authPassword').autocomplete=signup?'new-password':'current-password';
+     $('loginNotice').hidden=true;
+   }
+   function showOtp(email,sent=false){
+     $('loginForm').hidden=true;$('switchAuth').hidden=true;$('openOtp').hidden=true;$('loginNotice').hidden=true;
+     $('otpForm').hidden=false;$('loginTitle').textContent='이메일 인증';$('otpEmail').value=email||'';$('otpCode').value='';$('otpNotice').hidden=true;
+     if(sent)otpNotice('인증번호를 보냈습니다. 받은메일함 또는 스팸메일함에 있는 최신 6자리 번호를 입력해주세요.',true);
+     else otpNotice('가입할 때 입력한 이메일을 확인하고 인증번호를 다시 받아주세요.',true);
+   }
+   function sentNow(email){lastEmail=email.toLowerCase();lastSend=Date.now()}
+   function busy(v){otpBusy=v;$('verifyOtp').disabled=v;$('resendOtp').disabled=v;$('backLogin').disabled=v}
+   $('switchAuth').onclick=()=>mode(!signup);
+   $('openOtp').onclick=()=>{rememberLogin=$('rememberLogin').checked;showOtp($('authEmail').value.trim())};
+   $('backLogin').onclick=()=>{$('authEmail').value=$('otpEmail').value.trim();mode(false)};
+   $('resendOtp').onclick=async()=>{
+     if(otpBusy)return;
+     const email=$('otpEmail').value.trim();
+     if(!email||!$('otpEmail').checkValidity()){otpNotice('올바른 이메일 주소를 입력해주세요.');return}
+     const remaining=Math.ceil((60000-(Date.now()-lastSend))/1000);
+     if(email.toLowerCase()===lastEmail&&remaining>0){otpNotice(remaining+'초 후에 다시 요청해주세요.');return}
+     busy(true);
+     try{
+       await request('/auth/v1/resend','POST',{type:'signup',email});
+       sentNow(email);$('otpCode').value='';
+       otpNotice('가입한 미인증 계정이라면 새 인증번호가 발송됩니다. 스팸메일함도 확인해주세요. 이미 인증했다면 로그인하세요.',true);
+     }catch(e){otpNotice(e.status===429||e.code==='over_email_send_rate_limit'?'메일 발송 요청이 많습니다. 잠시 후 다시 시도해주세요.':'인증번호를 보내지 못했습니다. '+message(e))}
+     finally{busy(false)}
+   };
+   $('otpForm').onsubmit=async e=>{
+     e.preventDefault();if(otpBusy)return;
+     const email=$('otpEmail').value.trim(),token=$('otpCode').value.trim();
+     if(!email||!$('otpEmail').checkValidity()||!/^\d{6}$/.test(token)){otpNotice('이메일 주소와 6자리 인증번호를 확인해주세요.');return}
+     busy(true);$('otpNotice').hidden=true;
+     try{
+       const data=await request('/auth/v1/verify','POST',{email,token,type:'email'});
+       if(!data?.access_token)throw Error('인증 결과를 읽지 못했습니다. 로그인에서 다시 확인해주세요.');
+       remember(data);$('otpCode').value='';
+       await openWorkspace();
+     }catch(e){
+       if(e.status===400||e.status===403||e.code==='otp_expired')otpNotice('인증번호가 맞지 않거나 만료되었습니다. 최신 메일의 번호를 확인하거나 다시 받으세요.');
+       else if(e.status===429)otpNotice('인증 시도가 많습니다. 잠시 후 다시 시도해주세요.');
+       else otpNotice(message(e));
+     }finally{busy(false)}
+   };
    $('loginForm').onsubmit=async e=>{
      e.preventDefault();const email=$('authEmail').value.trim(),password=$('authPassword').value,display_name=$('authName').value.trim();
      if(!email||!password||signup&&!display_name){setNotice('필수 정보를 입력해주세요.');return}
@@ -108,13 +158,18 @@ const Membership=(()=>{
          const data=await request('/auth/v1/signup','POST',{email,password,data:{display_name}});
          $('authPassword').value='';
          if(data?.access_token){remember(data);await openWorkspace()}
-         else setNotice('가입 요청을 보냈습니다. 이메일 확인 후 로그인하고 관리자 승인을 기다려주세요.',true);
+         else {sentNow(email);showOtp(email,true)}
        }else{
          remember(await request('/auth/v1/token?grant_type=password','POST',{email,password}));
          $('authPassword').value='';await openWorkspace();
        }
-     }catch(e){setNotice(message(e));if(!signup&&e.status===400)setNotice('이메일 또는 비밀번호를 확인해주세요. 이메일 인증이 필요한 계정일 수도 있습니다.')}
-     finally{$('loginSubmit').disabled=false}
+     }catch(e){
+       if(!signup&&(e.code==='email_not_confirmed'||/email not confirmed/i.test(message(e)))){
+         $('authPassword').value='';showOtp(email);
+       }else if(!signup&&e.status===400)setNotice('이메일 또는 비밀번호를 확인해주세요. 이메일 미인증이라면 아래 인증번호 받기를 눌러주세요.');
+       else if(e.status===429)setNotice('요청이 너무 많습니다. 잠시 후 다시 시도해주세요.');
+       else setNotice(message(e));
+     }finally{$('loginSubmit').disabled=false}
    };
    $('accountLogout').onclick=signOut;$('waitLogout').onclick=signOut;
    $('waitRefresh').onclick=async()=>{if(started){if(guard()&&!confirm('저장되지 않은 변경사항이 있어요. 새로 열까요?'))return;location.reload();return}try{await openWorkspace()}catch(e){$('waitMessage').textContent=message(e)}};
