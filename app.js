@@ -1,7 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id), key='dobae-field-manager-v1';
 const uid=()=>crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2);
-const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+const today=()=>{const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(p=>[p.type,p.value]));return parts.year+'-'+parts.month+'-'+parts.day};
 const num=v=>Number(v)||0, money=v=>Math.round(v).toLocaleString('ko-KR')+'원', count=v=>Number(v.toFixed(2)).toLocaleString('ko-KR');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const makeSite=name=>({id:uid(),name,workers:[],attendance:[],guestWorkers:[],support:[],plans:[],expenses:[],payments:[],contract:0});
@@ -140,14 +140,32 @@ function renderReceivables(){
  const rows=all.filter(x=>f==='all'||(f==='paid'?x.received:!x.received)).sort((a,b)=>Number(a.received)-Number(b.received)||b.date.localeCompare(a.date));
  $('receivableList').innerHTML=rows.length?rows.map(x=>'<div class="record receivable-row'+(x.received?' is-paid':'')+'"><div><b>'+esc(x.name)+'</b> '+(x.received?'<span class="support-status received">받음</span>':'<span class="support-status">미수</span>')+'<p class="record-date">'+esc(x.date)+'</p>'+(x.memo?'<p style="white-space:pre-wrap">'+esc(x.memo)+'</p>':'')+'</div><div class="right"><strong class="'+(x.received?'green':'red')+'">'+money(x.amount)+'</strong><div class="inlineedit">'+btn('toggleReceivable',x.id,x.received?'미수 변경':'받음 체크','small secondary')+btn('editReceivable',x.id)+btn('deleteReceivable',x.id,'삭제','small danger')+'</div></div></div>').join(''):empty('표시할 받을 돈 기록이 없습니다.');
 }
+function receivableFeedback(message,success=false){
+ const status=$('receivableFeedback');status.textContent=message;status.className=success?'receivable-feedback success':'receivable-feedback error';status.hidden=false;
+}
+function parseReceivableAmount(value){
+ const raw=String(value).trim();
+ if(!/^(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)$/.test(raw))return NaN;
+ return Number(raw.replace(/,/g,''));
+}
 $('receivableDate').value=today();
 $('receivableFilter').onchange=renderReceivables;
+for(const id of ['receivableDate','receivableName','receivableAmount','receivableMemo'])$(id).addEventListener('input',()=>{$('receivableFeedback').hidden=true});
 form('receivableForm',()=>{
- const date=$('receivableDate').value,name=$('receivableName').value.trim(),amount=Number($('receivableAmount').value);
- if(!validReceivable(date,name,amount)){toast('날짜, 이름과 금액을 확인해주세요.');return}
- db.receivables.push({id:uid(),date,name,amount,memo:$('receivableMemo').value.trim(),received:false});
+ const date=$('receivableDate').value,name=$('receivableName').value.trim(),amount=parseReceivableAmount($('receivableAmount').value);
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){receivableFeedback('날짜를 선택해주세요.');return}
+ if(!name){receivableFeedback('받을 사람 또는 업체명을 입력해주세요.');return}
+ if(!validReceivable(date,name,amount)){receivableFeedback('금액을 숫자로 입력해주세요. 예: 250000 또는 250,000');return}
+ const record={id:uid(),date,name,amount,memo:$('receivableMemo').value.trim(),received:false};
+ const next={...db,receivables:[...db.receivables,record]};
+ try{localStorage.setItem(key,JSON.stringify(next))}catch{receivableFeedback('저장하지 못했습니다. 백업 후 저장 공간을 확인해주세요.');$('saveStatus').textContent='저장 실패';return}
+ db=next;
+ $('saveStatus').textContent='자동 저장';
  $('receivableName').value='';$('receivableAmount').value='';$('receivableMemo').value='';
- save('받을 돈을 등록했습니다.');
+ $('receivableFilter').value='all';
+ renderReceivables();
+ receivableFeedback(name+' · '+money(amount)+' 등록 완료',true);
+ toast('받을 돈을 등록했습니다.');
 });
 function supportPreview(){$('supportPreview').textContent=money(Math.round(Math.max(0,num($('supportRate').value))))}
 function renderSupport(){const s=site(),m=$('supportMonth').value||'all',months=[...new Set(s.support.map(x=>x.date.slice(0,7)))].sort().reverse();$('supportTeamList').innerHTML=[...new Set(s.support.map(x=>x.team))].sort((a,b)=>a.localeCompare(b,'ko')).map(t=>'<option value="'+esc(t)+'"></option>').join('');$('supportWorkerList').innerHTML=s.workers.filter(x=>!x.archived).map(w=>'<option value="'+esc(w.name)+'"></option>').join('');$('supportMonth').innerHTML='<option value="all">전체 기간</option>'+months.map(x=>'<option value="'+esc(x)+'">'+esc(x.replace('-','년 ')+'월')+'</option>').join('');$('supportMonth').value=months.includes(m)?m:'all';renderSupportHistory();supportPreview()}
@@ -290,4 +308,4 @@ window.addEventListener('appinstalled',()=>{installPrompt=null;$('installApp').h
 $('installApp').onclick=async()=>{if(installPrompt){try{await installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;return}catch{installPrompt=null}}$('installHelp').hidden=false;$('installHelp').scrollIntoView({behavior:'smooth',block:'center'})};
 $('closeInstallHelp').onclick=()=>$('installHelp').hidden=true;
 updateInstall();
-if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').catch(()=>{});}
+if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{});}
