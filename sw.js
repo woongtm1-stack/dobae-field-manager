@@ -1,6 +1,6 @@
 /* Independent GitHub Pages version, offline app shell only. Records stay in localStorage. */
 const PREFIX = 'dobae-field-manager:' + self.registration.scope + ':';
-const CACHE = PREFIX + 'v13';
+const CACHE = PREFIX + 'v14';
 const SHELL = ['index.html','app.js','manifest.webmanifest','icon-192.png','icon-512.png','apple-touch-icon.png'];
 const APP_URL = new URL('index.html',self.registration.scope).href;
 self.addEventListener('install', event => {

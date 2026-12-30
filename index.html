@@ -52,6 +52,16 @@
 .cal-name.cal-guest{background:#fff0da;color:#874609;border:1px solid #d89038;border-left:3px solid #d89038}
 .cal-person.cal-guest{background:#fff0da;color:#874609;border-left:3px solid #d89038}
 @media print{.guest-box{display:none!important}}
+
+/* 메뉴별 고유 색상 — 선택 시 동일 계열의 진한 색상 */
+#tabs button[data-tab]{background:var(--tab-bg);color:var(--tab-ink);border:1px solid var(--tab-border);font-weight:750;transition:background-color .15s,color .15s}
+#tabs button[data-tab="attendance"]{--tab-bg:#e4efff;--tab-ink:#2158a6;--tab-border:#c7dcfc;--tab-active:#245aa5}
+#tabs button[data-tab="calendar"]{--tab-bg:#e3f3e7;--tab-ink:#216b3c;--tab-border:#c1e5cc;--tab-active:#247444}
+#tabs button[data-tab="support"]{--tab-bg:#fff0dc;--tab-ink:#96500b;--tab-border:#f4d5a9;--tab-active:#a3540b}
+#tabs button[data-tab="workers"]{--tab-bg:#f0e8fb;--tab-ink:#694293;--tab-border:#dfcef4;--tab-active:#7046a0}
+#tabs button[data-tab="expenses"]{--tab-bg:#fde7ed;--tab-ink:#9a3555;--tab-border:#f4c8d5;--tab-active:#a43b5d}
+#tabs button[data-tab="settlement"]{--tab-bg:#dff3f4;--tab-ink:#176773;--tab-border:#bde3e6;--tab-active:#176b77}
+#tabs button[data-tab].active{background:var(--tab-active);border-color:var(--tab-active);color:#fff;box-shadow:inset 0 -3px 0 rgba(0,0,0,.15)}
 </style></head>
 <body><header><div class="head"><div><h1>신축 도배 현장관리</h1><p>출역 · 타팀 지원 · 인건비 · 경비 · 정산</p></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:7px"><div class="saved" id="saveStatus">자동 저장</div><button type="button" id="installApp" class="small" style="background:#ffffff20;color:white;border:1px solid #ffffff40">앱 설치</button></div></div></header>
 <main>
