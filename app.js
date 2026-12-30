@@ -397,35 +397,39 @@ function supportShareData(team){
 function supportShareCanvas(data,entries,page,pages){
  const c=document.createElement('canvas');c.width=1000;
  const ctx=c.getContext('2d');if(!ctx)throw Error('이미지를 만들 수 없습니다.');
+ const isWorker=data.kind==='worker';
  const font=(size,bold=false)=>(bold?'700 ':'400 ')+size+'px "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
  function wrap(value,max){
   const out=[];let line='';for(const char of String(value).replace(/[\r\n]/g,' ')){if(line&&ctx.measureText(line+char).width>max){out.push(line);line=char}else line+=char}out.push(line);return out;
  }
  ctx.font=font(26,true);
- const layout=entries.map(x=>{const lines=wrap(x.name,240);if(lines.length>100)throw Error('작업자 이름이 너무 깁니다.');return {...x,lines,height:Math.max(70,lines.length*34+28)}});
+ const layout=entries.map(x=>{const lines=wrap(x.name,isWorker?410:240);if(lines.length>100)throw Error('작업자 이름이 너무 깁니다.');return {...x,lines,height:Math.max(70,lines.length*34+28)}});
  c.height=440+layout.reduce((n,x)=>n+x.height,0);
  if(c.height>12000)throw Error('내역이 너무 깁니다. 조회 월을 선택해 주세요.');
  const fill=(x,y,w,h,color)=>{ctx.fillStyle=color;ctx.fillRect(x,y,w,h)};
  function label(value,x,y,size,color='#172c43',bold=false,align='left',width){ctx.font=font(size,bold);ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline='middle';if(width)ctx.fillText(String(value),x,y,width);else ctx.fillText(String(value),x,y)}
  fill(0,0,1000,c.height,'#ffffff');fill(0,0,1000,166,'#17365a');
- label('타팀 지원 정산서',40,36,25,'#c8d9ed',true);
+ label(isWorker?'작업자 인건비 정산서':'타팀 지원 정산서',40,36,25,'#c8d9ed',true);
  label(data.team,40,89,45,'#ffffff',true,'left',920);
  label(data.siteName+'  ·  '+data.period,40,136,25,'#e1eaf5',false,'left',920);
- label('지원 기록  '+data.from+' ~ '+data.to,40,194,25,'#425c73',false,'left',920);
- label(data.days+'일  ·  작업자 '+data.count+'명',40,230,24,'#425c73',false);
+ label(isWorker?(data.from?'출역 기록  '+data.from+' ~ '+data.to:'출역 기록 없음'):'지원 기록  '+data.from+' ~ '+data.to,40,194,25,'#425c73',false,'left',920);
+ label(isWorker?(data.count+'명 · 등록 작업자 인건비'):data.days+'일  ·  작업자 '+data.count+'명',40,230,24,'#425c73',false);
  if(pages>1)label(page+' / '+pages,960,230,24,'#425c73',true,'right');
  const metrics=[['총 지원비',data.total,'#eaf2fc','#245ca6'],['받은 금액',data.received,'#e8f5ee','#14724d'],['미수금',data.due,'#fff0ef','#b22f34']];
- metrics.forEach(([name,value,bg,ink],i)=>{const x=40+i*312;fill(x,256,296,102,bg);label(name,x+16,280,23,'#41566c');label(money(value),x+16,325,30,ink,true,'left',264)});
+ if(isWorker){
+  fill(40,256,920,102,'#eaf2fc');label('누적 인건비 합계',60,280,23,'#41566c');label(money(data.total),60,325,36,'#245ca6',true,'left',880);
+ }else metrics.forEach(([name,value,bg,ink],i)=>{const x=40+i*312;fill(x,256,296,102,bg);label(name,x+16,280,23,'#41566c');label(money(value),x+16,325,30,ink,true,'left',264)});
  fill(40,380,920,48,'#edf2f7');
- label('작업자',56,404,24,'#43566b',true);label('일수',368,404,24,'#43566b',true,'center');label('금액',688,404,24,'#43566b',true,'right');label('미수금',944,404,24,'#43566b',true,'right');
+ label('작업자',56,404,24,'#43566b',true);
+ if(isWorker){label('출역일',568,404,24,'#43566b',true,'center');label('인건비',944,404,24,'#43566b',true,'right')}
+ else{label('일수',368,404,24,'#43566b',true,'center');label('금액',688,404,24,'#43566b',true,'right');label('미수금',944,404,24,'#43566b',true,'right')}
  let y=428;
  for(const row of layout){
   fill(40,y,920,row.height,'#fff');fill(40,y+row.height-1,920,1,'#dce4ed');
   const center=y+row.height/2;
-  row.lines.forEach((line,i)=>label(line,56,center+(i-(row.lines.length-1)/2)*34,26,'#172c43',true,'left',240));
-  label(row.days+'일',368,center,25,'#172c43',false,'center',108);
-  label(money(row.total),688,center,27,'#172c43',true,'right',258);
-  label(money(row.due),944,center,27,row.due>0?'#b22f34':'#14724d',false,'right',242);
+  row.lines.forEach((line,i)=>label(line,56,center+(i-(row.lines.length-1)/2)*34,26,'#172c43',true,'left',isWorker?410:240));
+  if(isWorker){label(row.days+'일',568,center,25,'#172c43',false,'center',130);label(money(row.total),944,center,29,'#172c43',true,'right',290)}
+  else{label(row.days+'일',368,center,25,'#172c43',false,'center',108);label(money(row.total),688,center,27,'#172c43',true,'right',258);label(money(row.due),944,center,27,row.due>0?'#b22f34':'#14724d',false,'right',242)}
   y+=row.height;
  }
  return c;
@@ -440,8 +444,13 @@ $('supportShareDialog').addEventListener('close',clearSupportShare);
 async function openSupportShare(team){
  if(!canFinance||$('workspace').hidden)return;
  const data=supportShareData(team);if(!data){toast('공유할 지원 기록이 없습니다.');return}
+ return openShareSheet(data);
+}
+async function openShareSheet(data){
+ if(!canFinance||$('workspace').hidden)return;
+ const team=data.team,isWorker=data.kind==='worker';
  clearSupportShare();const generation=supportShareGeneration,dialog=$('supportShareDialog');
- $('supportShareTitle').textContent=team+' 정산표';$('supportShareMessage').textContent='이미지를 만드는 중입니다.';
+ $('supportShareTitle').textContent=team+(isWorker?' 인건비 정산표':' 정산표');$('supportShareMessage').textContent='이미지를 만드는 중입니다.';
  if(!dialog.open)dialog.showModal();
  try{
   const chunks=[];for(let i=0;i<data.entries.length;i+=30)chunks.push(data.entries.slice(i,i+30));
@@ -452,7 +461,7 @@ async function openSupportShare(team){
    if(generation!==supportShareGeneration||!dialog.open||$('workspace').hidden)return;
    if(!blob)throw Error('이미지 생성에 실패했습니다.');
    const safeTeam=team.replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').slice(0,50)||'반장';
-   const filename=safeTeam+'_'+data.from+'_'+data.to+(chunks.length>1?'_'+(i+1):'')+'_지원정산.png';
+   const filename=safeTeam+'_'+(data.from||today())+'_'+(data.to||today())+(chunks.length>1?'_'+(i+1):'')+(isWorker?'_인건비정산.png':'_지원정산.png');
    const file=new File([blob],filename,{type:'image/png'}),url=URL.createObjectURL(file);
    supportShareFiles.push(file);supportShareUrls.push(url);
    const image=document.createElement('img');image.src=url;image.alt=team+' 정산표 '+(i+1);
@@ -461,7 +470,7 @@ async function openSupportShare(team){
   }
   const canShare=!!navigator.share&&!!navigator.canShare&&navigator.canShare({files:supportShareFiles});
   $('sendSupportShare').hidden=!canShare;$('sendSupportShare').disabled=!canShare;
-  $('supportShareMessage').textContent=canShare?'보낼 내역을 확인하고 공유 버튼을 눌러 카카오톡을 선택하세요.':'이미지를 저장한 후 카카오톡에서 해당 반장에게 보내세요.';
+  $('supportShareMessage').textContent=(isWorker&&data.all?'전체 작업자 인건비가 포함됩니다. 받는 사람을 확인하세요. ':'')+(canShare?'보낼 내역을 확인하고 공유 버튼을 눌러 카카오톡을 선택하세요.':'이미지를 저장한 후 카카오톡으로 보내세요.');
  }catch(e){if(generation!==supportShareGeneration||!dialog.open)return;clearSupportShare();$('supportShareMessage').textContent=e.message||'이미지를 만들지 못했습니다. 다시 시도해 주세요.'}
 }
 $('sendSupportShare').onclick=async()=>{
@@ -471,7 +480,30 @@ $('sendSupportShare').onclick=async()=>{
 };
 
 function renderSupportTeams(arr){const teams=new Map();for(const x of arr){if(!teams.has(x.team))teams.set(x.team,[]);teams.get(x.team).push(x)}$('supportTeamSummary').innerHTML=teams.size?[...teams.entries()].sort((a,b)=>a[0].localeCompare(b[0],'ko')).map(([team,rows])=>{const people=new Map();for(const x of rows){if(!people.has(x.name))people.set(x.name,[]);people.get(x.name).push(x)}const all=wages(rows),paid=wages(rows.filter(x=>x.received===true));return '<div class="support-group"><div class="support-group-head"><div><b>'+esc(team)+'</b> '+supportStatus(rows)+'<p class="muted" style="margin:3px 0 0">'+new Set(rows.map(x=>x.date)).size+'일 · '+people.size+'명</p><p class="muted" style="margin:3px 0 0">받음 '+money(paid)+' · 미수 '+money(all-paid)+'</p></div><strong>'+money(all)+'</strong></div><div class="history"><table><thead><tr><th>직원</th><th>일수</th><th>금액</th><th>미수금</th></tr></thead><tbody>'+[...people.entries()].sort((a,b)=>a[0].localeCompare(b[0],'ko')).map(([name,records])=>{const total=wages(records),due=wages(records.filter(x=>!x.received));return '<tr><td>'+esc(name)+'<br>'+supportStatus(records)+'</td><td>'+new Set(records.map(x=>x.date)).size+'일</td><td><strong>'+money(total)+'</strong></td><td class="'+(due>0?'red':'green')+'">'+money(due)+'</td></tr>'}).join('')+'</tbody></table></div><div class="support-group-actions"><span class="muted">조회기간 전체</span>'+btn('receiveTeam',team,'전체 받음','small secondary')+btn('unreceiveTeam',team,'전체 미수','small danger')+btn('manageTeam',team,'기록 수정','small')+(canFinance?btn('shareTeam',team,'정산표 공유','small support-share-button'):'')+'</div></div>'}).join(''):empty('지원 내역을 등록하면 반장별 직원 집계가 표시됩니다.')}
-function renderWorkers(){const s=site();const active=s.workers.filter(w=>!w.archived);$('workerList').innerHTML=active.length?active.map(w=>'<div class="record"><div><b>'+esc(w.name)+'</b><p>1공수 '+money(w.rate)+'</p></div><div class="right">'+btn('editWorker',w.id)+btn('deleteWorker',w.id,'삭제','small danger')+'</div></div>').join(''):empty('등록된 작업자가 없습니다.');const records=s.workers.map(w=>({name:w.name,archived:w.archived,arr:s.attendance.filter(a=>a.workerId===w.id)})).filter(w=>!w.archived||w.arr.length);$('workerSummary').innerHTML=records.length?'<table><thead><tr><th>이름</th><th>출역일</th><th>인건비</th></tr></thead><tbody>'+records.map(w=>'<tr><td>'+esc(w.name)+(w.archived?' (퇴사)':'')+'</td><td>'+new Set(w.arr.map(a=>a.date)).size+'일</td><td>'+money(wages(w.arr))+'</td></tr>').join('')+'</tbody></table>':empty('아직 집계할 작업자가 없습니다.')}
+function workerSummaryRows(){
+ const s=site();
+ return s.workers.map(w=>({id:w.id,name:w.name,archived:w.archived,arr:s.attendance.filter(a=>a.workerId===w.id)})).filter(w=>!w.archived||w.arr.length).map(w=>({...w,days:new Set(w.arr.map(a=>a.date)).size,total:wages(w.arr),label:w.name+(w.archived?' (퇴사)':'')}));
+}
+function workerShareData(id,all=false){
+ const selected=workerSummaryRows().filter(w=>all||w.id===id);
+ if(!selected.length)return null;
+ const dates=selected.flatMap(w=>w.arr.map(a=>a.date)).sort();
+ return {kind:'worker',all,team:all?'전체 작업자':selected[0].label,siteName:site().name,period:'전체 기간',from:dates[0]||'',to:dates.at(-1)||'',count:selected.length,total:sum(selected,w=>w.total),entries:selected.map(w=>({name:w.label,days:w.days,total:w.total}))};
+}
+function openWorkerShare(id,all=false){
+ if(!canFinance||$('workspace').hidden)return;
+ const data=workerShareData(id,all);if(!data){toast('공유할 작업자가 없습니다.');return}
+ return openShareSheet(data);
+}
+function renderWorkers(){
+ const s=site(),active=s.workers.filter(w=>!w.archived);
+ $('workerList').innerHTML=active.length?active.map(w=>'<div class="record"><div><b>'+esc(w.name)+'</b><p>1공수 '+money(w.rate)+'</p></div><div class="right">'+btn('editWorker',w.id)+btn('deleteWorker',w.id,'삭제','small danger')+'</div></div>').join(''):empty('등록된 작업자가 없습니다.');
+ const records=workerSummaryRows();
+ $('shareWorkersAll').hidden=!canFinance;$('shareWorkersAll').disabled=!records.length||!canFinance;
+ $('workerSummary').innerHTML=records.length?'<table><thead><tr><th>이름</th><th>출역일</th><th>인건비</th>'+(canFinance?'<th class="worker-share-cell">공유</th>':'')+'</tr></thead><tbody>'+records.map(w=>'<tr><td>'+esc(w.label)+'</td><td>'+w.days+'일</td><td>'+money(w.total)+'</td>'+(canFinance?'<td class="worker-share-cell">'+btn('shareWorker',w.id,'개별 공유','small support-share-button')+'</td>':'')+'</tr>').join('')+'</tbody></table>':empty('아직 집계할 작업자가 없습니다.');
+}
+$('shareWorkersAll').onclick=()=>{if(canFinance)openWorkerShare(null,true)};
+
 function renderExpenses(){const s=site();$('expenseTotal').textContent=money(sum(s.expenses,x=>x.amount));const cats=[...new Set(s.expenses.map(x=>x.category))];$('expenseBreakdown').innerHTML=cats.map(c=>metric(c,money(sum(s.expenses.filter(x=>x.category===c),x=>x.amount)))).join('');$('expenseList').innerHTML=s.expenses.length?s.expenses.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(x=>'<div class="record"><div><b>'+esc(x.category)+'</b><p>'+esc(x.date)+(mealKnown(x)?' · '+x.mealCount+'개 × '+money(x.mealUnitPrice):'')+(x.memo?' · '+esc(x.memo):'')+'</p></div><div class="right"><strong>'+money(x.amount)+'</strong><div class="inlineedit">'+btn('editExpense',x.id)+btn('deleteExpense',x.id,'삭제','small danger')+'</div></div></div>').join(''):empty('등록된 경비가 없습니다.')}
 function mealKnown(x){return Number.isInteger(x.mealCount)&&x.mealCount>0&&Number.isInteger(x.mealUnitPrice)&&x.mealUnitPrice>0&&x.amount===x.mealCount*x.mealUnitPrice}
 function mealParts(items){const prices=new Map();let unknown=0,n=0;for(const x of items){if(mealKnown(x)){prices.set(x.mealUnitPrice,(prices.get(x.mealUnitPrice)||0)+x.mealCount);n+=x.mealCount}else unknown+=x.amount}return {n,unknown,detail:[...prices.entries()].sort((a,b)=>a[0]-b[0]).map(([price,qty])=>qty+'개 × '+money(price)).concat(unknown?['개수 미기록 '+money(unknown)]:[]).join(' + ')}}
@@ -526,6 +558,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(action==='editDay'){$('attDate').value=id;renderAttendance();showTab('attendance');$('attendance').scrollIntoView({behavior:'smooth',block:'start'});return}
  if(action==='deleteDay'){if(confirm(id+' 출역 기록을 삭제할까요?')){s.attendance=s.attendance.filter(a=>a.date!==id);save('삭제했습니다.')}return}
  if(action==='shareTeam'){if(canFinance)openSupportShare(id);return}
+ if(action==='shareWorker'){if(canFinance)openWorkerShare(id);return}
  if(action==='manageTeam'){managedSupportTeam=id;renderSupportManage();$('supportManageDialog').showModal();return}
  if(action==='toggleSupport'){const x=s.support.find(x=>x.id===id);x.received=!x.received;save(x.received?'받음으로 표시했습니다.':'미수로 표시했습니다.');return}
  if(action==='receiveTeam'||action==='unreceiveTeam'){const m=$('supportMonth').value;s.support.filter(x=>x.team===id&&(m==='all'||x.date.startsWith(m))).forEach(x=>x.received=action==='receiveTeam');save(action==='receiveTeam'?'반장 지원비를 받음으로 표시했습니다.':'반장 지원비를 미수로 표시했습니다.');return}
