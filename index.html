@@ -120,9 +120,9 @@
 <div class="field"><label for="authPassword">비밀번호</label><input id="authPassword" type="password" autocomplete="current-password" required placeholder="비밀번호"></div>
 <label style="display:flex;align-items:center;gap:8px;font-weight:500"><input type="checkbox" id="rememberLogin" style="width:18px;min-height:18px;flex:none"> 개인 기기에서 로그인 유지</label><button class="primary" id="loginSubmit" type="submit">로그인</button></form><button id="switchAuth" type="button" class="secondary">처음 이용해요 · 회원가입</button><button id="openOtp" type="button" style="background:#fff;border:1px solid #dce4ee;color:#16375d">이메일 인증번호 받기 / 입력</button>
 <form id="otpForm" hidden><div class="field"><label for="otpEmail">가입한 이메일</label><input id="otpEmail" type="email" autocomplete="email" required placeholder="이메일 주소"></div>
-<div class="field"><label for="otpCode">이메일 인증번호 (6자리)</label><input id="otpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="000000" required style="font-size:23px;letter-spacing:5px;font-variant-numeric:tabular-nums"></div>
+<div class="field"><label for="otpCode">이메일 인증번호 (6~8자리)</label><input id="otpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" minlength="6" pattern="[0-9]{6,8}" placeholder="인증번호 입력" required style="font-size:23px;letter-spacing:5px;font-variant-numeric:tabular-nums"></div>
 <button class="primary" id="verifyOtp" type="submit">인증번호 확인</button><button type="button" class="secondary" id="resendOtp">인증번호 다시 받기</button><button type="button" id="backLogin" style="background:#fff;border:1px solid #dce4ee">로그인으로 돌아가기</button>
-<p class="member-notice" id="otpNotice" role="status" aria-live="polite" hidden></p></form><p class="member-notice" id="loginNotice" role="status" hidden></p><p class="muted">가입 시 이메일의 6자리 인증번호를 입력한 후 관리자 승인을 기다려주세요. 인증메일이 없으면 스팸메일함을 확인해주세요.</p></section></div>
+<p class="member-notice" id="otpNotice" role="status" aria-live="polite" hidden></p></form><p class="member-notice" id="loginNotice" role="status" hidden></p><p class="muted">가입 시 이메일의 인증번호를 입력한 후 관리자 승인을 기다려주세요. 인증메일이 없으면 스팸메일함을 확인해주세요.</p></section></div>
 <div id="waitArea" class="auth-wrap" hidden><section class="card auth-card"><h2 id="waitTitle">승인 대기</h2><p id="waitMessage"></p><button type="button" id="waitRefresh" class="primary">승인 상태 다시 확인</button><button type="button" id="waitLogout">로그아웃</button></section></div>
 <div class="accountbar" id="accountBar" hidden><div><strong id="memberName"></strong> <span id="memberRole" class="member-tag approved"></span></div><button type="button" id="accountLogout" class="small">로그아웃</button></div>
 <main id="workspace" hidden><section id="syncWarning" class="card" hidden><h3>서버에 저장되지 않은 변경사항</h3><p id="syncMessage"></p><button id="retrySave" type="button" class="primary">저장 재시도</button><p class="muted">아래 데이터 백업에서 현재 기록을 파일로 저장할 수 있습니다.</p></section>
@@ -252,7 +252,7 @@ const Membership=(()=>{
    function showOtp(email,sent=false){
      $('loginForm').hidden=true;$('switchAuth').hidden=true;$('openOtp').hidden=true;$('loginNotice').hidden=true;
      $('otpForm').hidden=false;$('loginTitle').textContent='이메일 인증';$('otpEmail').value=email||'';$('otpCode').value='';$('otpNotice').hidden=true;
-     if(sent)otpNotice('인증번호를 보냈습니다. 받은메일함 또는 스팸메일함에 있는 최신 6자리 번호를 입력해주세요.',true);
+     if(sent)otpNotice('인증번호를 보냈습니다. 받은메일함 또는 스팸메일함에 있는 최신 인증번호를 입력해주세요.',true);
      else otpNotice('가입할 때 입력한 이메일을 확인하고 인증번호를 다시 받아주세요.',true);
    }
    function sentNow(email){lastEmail=email.toLowerCase();lastSend=Date.now()}
@@ -277,7 +277,7 @@ const Membership=(()=>{
    $('otpForm').onsubmit=async e=>{
      e.preventDefault();if(otpBusy)return;
      const email=$('otpEmail').value.trim(),token=$('otpCode').value.trim();
-     if(!email||!$('otpEmail').checkValidity()||!/^\d{6}$/.test(token)){otpNotice('이메일 주소와 6자리 인증번호를 확인해주세요.');return}
+     if(!email||!$('otpEmail').checkValidity()||!/^\d{6,8}$/.test(token)){otpNotice('이메일 주소와 6~8자리 인증번호를 확인해주세요.');return}
      busy(true);$('otpNotice').hidden=true;
      try{
        const data=await request('/auth/v1/verify','POST',{email,token,type:'email'});

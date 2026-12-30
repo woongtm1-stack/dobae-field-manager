@@ -110,7 +110,7 @@ const Membership=(()=>{
    function showOtp(email,sent=false){
      $('loginForm').hidden=true;$('switchAuth').hidden=true;$('openOtp').hidden=true;$('loginNotice').hidden=true;
      $('otpForm').hidden=false;$('loginTitle').textContent='이메일 인증';$('otpEmail').value=email||'';$('otpCode').value='';$('otpNotice').hidden=true;
-     if(sent)otpNotice('인증번호를 보냈습니다. 받은메일함 또는 스팸메일함에 있는 최신 6자리 번호를 입력해주세요.',true);
+     if(sent)otpNotice('인증번호를 보냈습니다. 받은메일함 또는 스팸메일함에 있는 최신 인증번호를 입력해주세요.',true);
      else otpNotice('가입할 때 입력한 이메일을 확인하고 인증번호를 다시 받아주세요.',true);
    }
    function sentNow(email){lastEmail=email.toLowerCase();lastSend=Date.now()}
@@ -135,7 +135,7 @@ const Membership=(()=>{
    $('otpForm').onsubmit=async e=>{
      e.preventDefault();if(otpBusy)return;
      const email=$('otpEmail').value.trim(),token=$('otpCode').value.trim();
-     if(!email||!$('otpEmail').checkValidity()||!/^\d{6}$/.test(token)){otpNotice('이메일 주소와 6자리 인증번호를 확인해주세요.');return}
+     if(!email||!$('otpEmail').checkValidity()||!/^\d{6,8}$/.test(token)){otpNotice('이메일 주소와 6~8자리 인증번호를 확인해주세요.');return}
      busy(true);$('otpNotice').hidden=true;
      try{
        const data=await request('/auth/v1/verify','POST',{email,token,type:'email'});
