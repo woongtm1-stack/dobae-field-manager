@@ -307,9 +307,28 @@ function renderCalDetail(){
  const ownCount=new Set(rows.map(a=>a.workerId)).size,supportCount=new Set(support.map(a=>a.name)).size;
  $('calDetailTitle').textContent=mealDateLabel(calDate)+' · 현장 '+ownCount+'명 · 지원 '+supportCount+'명'+(guests.length?' · 지원 온 '+guests.length+'명':'');
  const ownHtml=rows.length?'<h4 class="cal-detail-group-title">우리 현장 출역</h4>'+rows.map(a=>'<div class="cal-details-row"><span class="cal-person" style="'+calColor(s,a.workerId)+'">'+esc(a.name)+'</span><span>'+count(a.units)+'공수 · <strong>'+money(Math.round(a.rate*a.units))+'</strong></span></div>').join(''):'';
- const supportHtml=support.length?'<h4 class="cal-detail-group-title">타팀 지원</h4>'+support.map(a=>'<div class="cal-details-row"><div><span class="cal-person" style="'+calSupportColor(s,a.name)+'">'+esc(a.name)+'</span><p class="muted" style="margin:4px 0 0;overflow-wrap:anywhere">'+esc(a.team)+' · '+count(a.units)+'공수</p></div><div class="cal-support-info"><strong>'+money(Math.round(a.rate*a.units))+'</strong>'+supportStatus([a])+'</div></div>').join(''):'';
+ const supportHtml=support.length?'<h4 class="cal-detail-group-title">타팀 지원</h4>'+renderCalSupportGroups(s,support):'';
  const guestHtml=guests.length?'<h4 class="cal-detail-group-title">지원 온 작업자</h4>'+guests.map(a=>'<div class="cal-details-row"><div><span class="cal-person cal-guest" style="--worker-bg:#fff0da;--worker-ink:#874609;--worker-accent:#d89038">'+esc(a.name)+'</span><p class="muted" style="margin:4px 0 0;overflow-wrap:anywhere">'+esc(guestTeamLabel(a)+(a.memo?' · '+a.memo:''))+'</p></div><strong>'+money(a.amount)+'</strong></div>').join(''):'';
  $('calDetailRows').innerHTML=ownHtml+supportHtml+guestHtml||empty('등록된 출역 및 타팀 지원 기록이 없습니다.');
+}
+// 달력에서 선택한 현장·날짜·팀의 기록만 표시하고 수정한다.
+function renderCalSupportGroups(s,rows){
+ const groups=new Map();for(const a of rows){if(!groups.has(a.team))groups.set(a.team,[]);groups.get(a.team).push(a)}
+ return [...groups.entries()].sort((a,b)=>a[0].localeCompare(b[0],'ko')).map(([team,records])=>{
+  const eligible=records.filter(a=>!supportIsSettled(a)&&a.received!==true);
+  const canHalf=eligible.some(a=>a.units!==0.5),canFull=eligible.some(a=>a.units!==1);
+  const prefix=eligible.length===records.length?'전원':'미수 전원';
+  const tools=canFinance&&eligible.length?'<div class="row cal-support-tools">'+(canHalf?btn('calSupportHalf',team,prefix+' 반공수','small secondary'):'')+(canFull?btn('calSupportFull',team,prefix+' 1공수','small secondary'):'')+'</div>':'';
+  return '<div class="cal-support-group"><div class="cal-support-group-head"><div><b>'+esc(team)+'</b><p class="muted" style="margin:3px 0 0">'+new Set(records.map(a=>a.name)).size+'명 · '+count(sum(records,a=>a.units))+'공수</p></div><strong>'+money(wages(records))+'</strong></div>'+tools+records.map(a=>'<div class="cal-details-row"><div><span class="cal-person" style="'+calSupportColor(s,a.name)+'">'+esc(a.name)+'</span><p class="muted" style="margin:4px 0 0;overflow-wrap:anywhere">'+count(a.units)+'공수</p></div><div class="cal-support-info"><strong>'+money(Math.round(a.rate*a.units))+'</strong>'+supportStatus([a])+(supportIsSettled(a)?'<span class="muted">정산 완료</span>':btn('editSupport',a.id,'수정','small secondary'))+'</div></div>').join('')+'</div>';
+ }).join('');
+}
+function changeCalSupportUnits(team,units){
+ if(!canFinance||$('workspace').hidden||currentTab!=='calendar'||![0.5,1].includes(units))return;
+ const rows=calSupportRows(site(),calDate).filter(a=>a.team===team&&!supportIsSettled(a)&&a.received!==true);
+ const changed=rows.filter(a=>a.units!==units);if(!changed.length)return;
+ const previous=wages(rows),next=sum(rows,a=>Math.round(a.rate*units));
+ if(!confirm(calDate+' · '+team+'\n미수 기록 '+changed.length+'건을 '+count(units)+'공수로 변경할까요?\n미수 지원비 '+money(previous)+' → '+money(next)+'\n받음 처리·정산 완료 기록과 다른 날짜/팀은 변경하지 않습니다.'))return;
+ changed.forEach(a=>a.units=units);save(calDate+' · '+team+' '+count(units)+'공수로 변경했습니다.');
 }
 function shiftCalMonth(delta){
  const [y,m]=calMonth.split('-').map(Number),next=new Date(Date.UTC(y,m-1+delta,1));
@@ -602,6 +621,7 @@ $('printBtn').onclick=()=>window.print();
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.tab||b.dataset.go){showTab(b.dataset.tab||b.dataset.go);return}const id=b.dataset.id,action=b.dataset.action;if(!action)return;if(!canFinance&&/Expense|Payment|Receivable/.test(action))return;const s=site();
  if(action==='editDay'){$('attDate').value=id;renderAttendance();showTab('attendance');$('attendance').scrollIntoView({behavior:'smooth',block:'start'});return}
  if(action==='deleteDay'){if(confirm(id+' 출역 기록을 삭제할까요?')){s.attendance=s.attendance.filter(a=>a.date!==id);save('삭제했습니다.')}return}
+ if(action==='calSupportHalf'||action==='calSupportFull'){changeCalSupportUnits(id,action==='calSupportHalf'?0.5:1);return}
  if(action==='shareTeam'){if(canFinance)openSupportShare(id);return}
  if(action==='shareWorker'){if(canFinance)openWorkerShare(id);return}
  if(action==='settleTeam'||action==='restoreSettledTeam'){if(canFinance)changeSupportSettlement(id,action==='settleTeam');return}
