@@ -512,20 +512,20 @@ async function openSupportShare(team){
 }
 async function openShareSheet(data){
  if(!canFinance||$('workspace').hidden)return;
- const team=data.team,isWorker=data.kind==='worker';
+ const team=data.team,isWorker=data.kind==='worker',isMeal=data.kind==='meal';
  clearSupportShare();const generation=supportShareGeneration,dialog=$('supportShareDialog');
  $('supportShareTitle').textContent=team+(isWorker?' 인건비 정산표':' 정산표');$('supportShareMessage').textContent='이미지를 만드는 중입니다.';
  if(!dialog.open)dialog.showModal();
  try{
-  const chunks=[];for(let i=0;i<data.entries.length;i+=30)chunks.push(data.entries.slice(i,i+30));
+  const chunks=[],pageSize=isMeal?31:30;for(let i=0;i<data.entries.length;i+=pageSize)chunks.push(data.entries.slice(i,i+pageSize));
   for(let i=0;i<chunks.length;i++){
-   const canvas=supportShareCanvas(data,chunks[i],i+1,chunks.length);
+   const canvas=isMeal?mealShareCanvas(data,chunks[i],i+1,chunks.length):supportShareCanvas(data,chunks[i],i+1,chunks.length);
    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
    canvas.width=canvas.height=1;
    if(generation!==supportShareGeneration||!dialog.open||$('workspace').hidden)return;
    if(!blob)throw Error('이미지 생성에 실패했습니다.');
    const safeTeam=team.replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').slice(0,50)||'반장';
-   const filename=safeTeam+'_'+(data.from||today())+'_'+(data.to||today())+(chunks.length>1?'_'+(i+1):'')+(isWorker?'_인건비정산.png':'_지원정산.png');
+   const filename=safeTeam+'_'+(data.from||today())+'_'+(data.to||today())+(chunks.length>1?'_'+(i+1):'')+(isMeal?'_식대정산.png':isWorker?'_인건비정산.png':'_지원정산.png');
    const file=new File([blob],filename,{type:'image/png'}),url=URL.createObjectURL(file);
    supportShareFiles.push(file);supportShareUrls.push(url);
    const image=document.createElement('img');image.src=url;image.alt=team+' 정산표 '+(i+1);
@@ -568,16 +568,55 @@ function renderWorkers(){
 }
 $('shareWorkersAll').onclick=()=>{if(canFinance)openWorkerShare(null,true)};
 
-function renderExpenses(){const s=site();$('expenseTotal').textContent=money(sum(s.expenses,x=>x.amount));const cats=[...new Set(s.expenses.map(x=>x.category))];$('expenseBreakdown').innerHTML=cats.map(c=>metric(c,money(sum(s.expenses.filter(x=>x.category===c),x=>x.amount)))).join('');$('expenseList').innerHTML=s.expenses.length?s.expenses.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(x=>'<div class="record"><div><b>'+esc(x.category)+'</b><p>'+esc(x.date)+(mealKnown(x)?' · '+x.mealCount+'개 × '+money(x.mealUnitPrice):'')+(x.memo?' · '+esc(x.memo):'')+'</p></div><div class="right"><strong>'+money(x.amount)+'</strong><div class="inlineedit">'+btn('editExpense',x.id)+btn('deleteExpense',x.id,'삭제','small danger')+'</div></div></div>').join(''):empty('등록된 경비가 없습니다.')}
+function renderExpenses(){const s=site();$('expenseFoldCount').textContent=s.expenses.length+'건';$('expenseTotal').textContent=money(sum(s.expenses,x=>x.amount));const cats=[...new Set(s.expenses.map(x=>x.category))];$('expenseBreakdown').innerHTML=cats.map(c=>metric(c,money(sum(s.expenses.filter(x=>x.category===c),x=>x.amount)))).join('');$('expenseList').innerHTML=s.expenses.length?s.expenses.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(x=>'<div class="record"><div><b>'+esc(x.category)+'</b><p>'+esc(x.date)+(mealKnown(x)?' · '+x.mealCount+'개 × '+money(x.mealUnitPrice):'')+(x.memo?' · '+esc(x.memo):'')+'</p></div><div class="right"><strong>'+money(x.amount)+'</strong><div class="inlineedit">'+btn('editExpense',x.id)+btn('deleteExpense',x.id,'삭제','small danger')+'</div></div></div>').join(''):empty('등록된 경비가 없습니다.')}
 function mealKnown(x){return Number.isInteger(x.mealCount)&&x.mealCount>0&&Number.isInteger(x.mealUnitPrice)&&x.mealUnitPrice>0&&x.amount===x.mealCount*x.mealUnitPrice}
 function mealParts(items){const prices=new Map();let unknown=0,n=0;for(const x of items){if(mealKnown(x)){prices.set(x.mealUnitPrice,(prices.get(x.mealUnitPrice)||0)+x.mealCount);n+=x.mealCount}else unknown+=x.amount}return {n,unknown,detail:[...prices.entries()].sort((a,b)=>a[0]-b[0]).map(([price,qty])=>qty+'개 × '+money(price)).concat(unknown?['개수 미기록 '+money(unknown)]:[]).join(' + ')}}
 function updateExpenseMeal(){const isMeal=$('expenseCategory').value==='식대',qty=$('expenseMealCount'),unit=$('expenseMealUnit'),amt=$('expenseAmount');$('mealCountField').hidden=!isMeal;$('mealUnitField').hidden=!isMeal;qty.required=isMeal;unit.required=isMeal;amt.readOnly=isMeal;if(isMeal){amt.value=qty.value&&unit.value?num(qty.value)*num(unit.value):''}else if(amt.dataset.auto==='true'){amt.value=''}amt.dataset.auto=String(isMeal)}
 function mealRows(){const m=$('mealMonth').value||'all',records=site().expenses.filter(x=>x.category==='식대'&&(m==='all'||x.date.startsWith(m)));const days=new Map();for(const x of records){if(!days.has(x.date))days.set(x.date,[]);days.get(x.date).push(x)}return [...days.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([date,items])=>({date,amount:sum(items,x=>x.amount),memos:items.map(x=>x.memo).filter(Boolean),...mealParts(items)}))}
 function mealDateLabel(date){const d=new Date(date+'T12:00:00+09:00'),weekday=new Intl.DateTimeFormat('ko-KR',{weekday:'short',timeZone:'Asia/Seoul'}).format(d);return date.replace(/-/g,'.')+' ('+weekday+')'}
 function renderMeals(){const m=$('mealMonth').value||'all',months=[...new Set(site().expenses.filter(x=>x.category==='식대').map(x=>x.date.slice(0,7)))].sort().reverse();$('mealMonth').innerHTML='<option value="all">전체 기간</option>'+months.map(x=>'<option value="'+esc(x)+'">'+esc(x.replace('-','년 ')+'월')+'</option>').join('');$('mealMonth').value=months.includes(m)?m:'all';renderMealHistory()}
-function renderMealHistory(){$('mealCopyText').hidden=true;const rows=mealRows(),total=sum(rows,x=>x.amount),qty=sum(rows,x=>x.n),unknown=rows.some(x=>x.unknown>0);$('mealTotals').innerHTML=metric('식사 일수',rows.length+'일')+metric('총 식사 개수',qty+'개'+(unknown?' + 미기록':''))+metric('식대 합계',money(total),'blue');$('mealHistory').innerHTML=rows.length?'<table><thead><tr><th>날짜</th><th>개수 · 단가</th><th style="text-align:right">식대</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+esc(mealDateLabel(x.date))+(x.memos.length?'<br><small style="color:var(--muted);white-space:normal">'+esc(x.memos.join(' · '))+'</small>':'')+'</td><td style="white-space:normal;overflow-wrap:anywhere">'+esc(x.detail||'개수 미기록')+'</td><td><strong>'+money(x.amount)+'</strong></td></tr>').join('')+'<tr style="background:#eaf1fb;font-weight:700"><td>합계 ('+rows.length+'일)</td><td>'+qty+'개'+(unknown?' + 미기록':'')+'</td><td>'+money(total)+'</td></tr></tbody></table>':empty('등록된 식대 내역이 없습니다.');$('copyMeals').disabled=!rows.length;$('shareMeals').disabled=!rows.length}
+function renderMealHistory(){$('mealCopyText').hidden=true;const rows=mealRows(),total=sum(rows,x=>x.amount),qty=sum(rows,x=>x.n),unknown=rows.some(x=>x.unknown>0);$('mealFoldCount').textContent=rows.length+'일';$('mealTotals').innerHTML=metric('식사 일수',rows.length+'일')+metric('총 식사 개수',qty+'개'+(unknown?' + 미기록':''))+metric('식대 합계',money(total),'blue');$('mealHistory').innerHTML=rows.length?'<table><thead><tr><th>날짜</th><th>개수 · 단가</th><th style="text-align:right">식대</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+esc(mealDateLabel(x.date))+(x.memos.length?'<br><small style="color:var(--muted);white-space:normal">'+esc(x.memos.join(' · '))+'</small>':'')+'</td><td style="white-space:normal;overflow-wrap:anywhere">'+esc(x.detail||'개수 미기록')+'</td><td><strong>'+money(x.amount)+'</strong></td></tr>').join('')+'<tr style="background:#eaf1fb;font-weight:700"><td>합계 ('+rows.length+'일)</td><td>'+qty+'개'+(unknown?' + 미기록':'')+'</td><td>'+money(total)+'</td></tr></tbody></table>':empty('등록된 식대 내역이 없습니다.');$('copyMeals').disabled=!rows.length;$('shareMeals').disabled=!rows.length;$('shareMealImage').disabled=!rows.length}
+function mealShareData(){
+ const rows=mealRows();if(!rows.length)return null;
+ const m=$('mealMonth').value||'all',period=m==='all'?'전체 기간':m.replace('-','년 ')+'월';
+ return {kind:'meal',team:period+' 식대',siteName:site().name,period,from:rows[0].date,to:rows.at(-1).date,days:rows.length,qty:sum(rows,x=>x.n),unknown:rows.some(x=>x.unknown>0),total:sum(rows,x=>x.amount),entries:rows};
+}
+function mealShareCanvas(data,rows,page,pages){
+ const canvas=document.createElement('canvas');canvas.width=1000;
+ const ctx=canvas.getContext('2d');if(!ctx)throw Error('이미지를 만들 수 없습니다.');
+ const font=(size,bold=false)=>(bold?'700 ':'400 ')+size+'px "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+ function wrap(value,max){
+  let line='',out=[];for(const ch of String(value).replace(/[\r\n]/g,' ')){
+   if(line&&ctx.measureText(line+ch).width>max){out.push(line);line=ch}else line+=ch;
+  }out.push(line);return out;
+ }
+ ctx.font=font(25);
+ const layout=rows.map(x=>{const lines=wrap(x.detail||'개수 미기록',400),memos=x.memos.length?wrap(x.memos.join(' · '),400):[];const height=Math.max(64,24+lines.length*32+memos.length*28);return {...x,lines,memos,height}});
+ canvas.height=405+sum(layout,x=>x.height);
+ if(canvas.height>12000)throw Error('정산 내역이 너무 깁니다. 조회 기간 또는 메모를 확인해주세요.');
+ const rect=(x,y,w,h,color)=>{ctx.fillStyle=color;ctx.fillRect(x,y,w,h)};
+ const txt=(value,x,y,size=25,color='#172c43',bold=false,align='left',width)=>{ctx.font=font(size,bold);ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline='middle';if(width)ctx.fillText(String(value),x,y,width);else ctx.fillText(String(value),x,y)};
+ rect(0,0,1000,canvas.height,'#fff');rect(0,0,1000,148,'#17365a');
+ txt('식대 정산표',40,43,30,'#d8e7f6',true);txt(data.siteName,40,98,40,'#ffffff',true,'left',920);
+ txt(data.period+'  ·  '+data.from+' ~ '+data.to,40,180,24,'#425c73',false,'left',920);
+ if(pages>1)txt(page+' / '+pages,960,210,23,'#425c73',true,'right');
+ const metrics=[['식사 일수',data.days+'일','#edf3fb','#245ca6'],['식사 개수',data.qty+'개'+(data.unknown?' + 미기록':''),'#edf3fb','#245ca6'],['식대 합계',money(data.total),'#e8f5ee','#14724d']];
+ metrics.forEach(([name,value,bg,ink],i)=>{const x=40+i*312;rect(x,230,296,90,bg);txt(name,x+16,252,22,'#41566c');txt(value,x+16,288,30,ink,true,'left',264)});
+ rect(40,344,920,48,'#edf2f7');txt('날짜',56,368,24,'#43566b',true);txt('개수 · 단가',336,368,24,'#43566b',true);txt('식대',944,368,24,'#43566b',true,'right');
+ let y=392;
+ for(const row of layout){
+  rect(40,y,920,row.height,'#ffffff');rect(40,y+row.height-1,920,1,'#dce4ed');
+  const middle=y+row.height/2;txt(mealDateLabel(row.date),56,middle,23,'#172c43',false,'left',260);
+  const top=y+(row.height-row.lines.length*32-row.memos.length*28)/2;
+  row.lines.forEach((line,i)=>txt(line,336,top+16+i*32,25,'#172c43',false,'left',400));
+  row.memos.forEach((line,i)=>txt(line,336,top+row.lines.length*32+14+i*28,21,'#607185',false,'left',400));
+  txt(money(row.amount),944,middle,26,'#172c43',true,'right',190);y+=row.height;
+ }
+ return canvas;
+}
+function shareMealImage(){if(!canFinance)return;const data=mealShareData();if(!data){toast('공유할 식대 내역이 없습니다.');return}return openShareSheet(data)}
 function mealText(){const rows=mealRows(),m=$('mealMonth').value,period=m==='all'?'전체 기간':m.replace('-','년 ')+'월';return '[식대 정산] '+site().name+'\n기간: '+period+'\n\n'+rows.map(x=>mealDateLabel(x.date)+'  '+x.detail+' = '+money(x.amount)+(x.memos.length?' / '+x.memos.join(' · '):'')).join('\n')+'\n\n총 식사 일수: '+rows.length+'일\n총 식사 개수: '+sum(rows,x=>x.n)+'개'+(rows.some(x=>x.unknown>0)?' + 미기록':'')+'\n식대 합계: '+money(sum(rows,x=>x.amount))}
-async function copyMealText(){const value=mealText();try{if(!navigator.clipboard||!navigator.clipboard.writeText)throw Error();await navigator.clipboard.writeText(value);toast('식대 내역을 복사했습니다. 카톡에 붙여 넣으세요.')}catch{const t=document.createElement('textarea');t.value=value;t.style.cssText='position:fixed;left:0;bottom:0;opacity:0';document.body.append(t);t.select();let copied=false;try{copied=document.execCommand('copy')}catch{}t.remove();if(copied)toast('식대 내역을 복사했습니다.');else{const v=$('mealCopyText');v.hidden=false;v.value=value;v.focus();v.select();toast('텍스트를 직접 복사해주세요.')}}}
+async function copyMealText(){if(!canFinance||$('workspace').hidden||!mealRows().length)return;const value=mealText();try{if(!navigator.clipboard||!navigator.clipboard.writeText)throw Error();await navigator.clipboard.writeText(value);toast('식대 내역을 복사했습니다. 카톡에 붙여 넣으세요.')}catch{const t=document.createElement('textarea');t.value=value;t.style.cssText='position:fixed;left:0;bottom:0;opacity:0';document.body.append(t);t.select();let copied=false;try{copied=document.execCommand('copy')}catch{}t.remove();if(copied)toast('식대 내역을 복사했습니다.');else{const v=$('mealCopyText');v.hidden=false;v.value=value;v.focus();v.select();toast('텍스트를 직접 복사해주세요.')}}}
 function renderSettlement(){const s=site();$('contractAmount').value=s.contract||'';$('paymentList').innerHTML=s.payments.length?s.payments.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(renderPaymentRecord).join(''):empty('등록된 입금 내역이 없습니다.')}
 function renderPaymentRecord(x){const id=esc(x.id);let html='<div class="payment-item"><div class="record"><div><b>'+esc(x.date)+'</b><p>'+esc(x.memo||'입금')+'</p></div><div class="right"><strong class="green">'+money(x.amount)+'</strong><div class="inlineedit">'+btn('editPayment',x.id)+btn('deletePayment',x.id,'삭제','small danger')+'</div></div></div>';if(paymentEditing===x.id)html+='<form class="formbox" data-payment-edit="'+id+'"><h3>입금 내역 수정</h3><div class="grid"><div class="field"><label for="pay-edit-date">입금 날짜</label><input id="pay-edit-date" name="date" type="date" value="'+esc(x.date)+'" required></div><div class="field"><label for="pay-edit-amount">입금 금액 (원)</label><input id="pay-edit-amount" name="amount" type="number" min="1" step="1" inputmode="numeric" value="'+x.amount+'" required></div><div class="field span2"><label for="pay-edit-memo">내용</label><input id="pay-edit-memo" name="memo" value="'+esc(x.memo)+'"></div></div><div class="row"><button type="submit" class="primary">수정 저장</button>'+btn('cancelPaymentEdit',x.id,'취소')+'</div></form>';if(paymentDeleting===x.id)html+='<div class="formbox"><b>'+esc(x.memo||'입금')+' '+money(x.amount)+'을 삭제할까요?</b><div class="row">'+btn('confirmPaymentDelete',x.id,'삭제 확인','danger')+btn('cancelPaymentDelete',x.id,'취소')+'</div></div>';return html+'</div>'}
 
@@ -613,7 +652,8 @@ $('expenseCategory').onchange=updateExpenseMeal;$('expenseMealCount').oninput=up
 form('expenseForm',f=>{if(!canFinance)return;const category=$('expenseCategory').value,isMeal=category==='식대',qty=num($('expenseMealCount').value),unit=num($('expenseMealUnit').value);const amount=isMeal?qty*unit:num($('expenseAmount').value);if(!Number.isSafeInteger(amount)||amount<=0){toast('금액 또는 식사 개수와 단가를 확인해주세요.');return}const x={id:uid(),date:$('expenseDate').value,category,amount,memo:$('expenseMemo').value.trim()};if(isMeal){x.mealCount=qty;x.mealUnitPrice=unit}site().expenses.push(x);$('expenseAmount').value='';$('expenseMealCount').value='';$('expenseMemo').value='';updateExpenseMeal();save('경비를 등록했습니다.')});
 $('mealMonth').onchange=()=>{$('mealCopyText').hidden=true;renderMealHistory()};
 $('copyMeals').onclick=copyMealText;
-$('shareMeals').onclick=async()=>{if(navigator.share){try{await navigator.share({title:'식대 정산',text:mealText()});return}catch(e){if(e.name==='AbortError')return}}await copyMealText()};
+$('shareMealImage').onclick=shareMealImage;
+$('shareMeals').onclick=async()=>{if(!canFinance||$('workspace').hidden||!mealRows().length)return;if(navigator.share){try{await navigator.share({title:'식대 정산',text:mealText()});return}catch(e){if(e.name==='AbortError')return}}await copyMealText()};
 form('contractForm',()=>{if(!canFinance)return;site().contract=num($('contractAmount').value);save('계약금액을 저장했습니다.')});
 $('paymentList').addEventListener('submit',e=>{if(!canFinance)return;const f=e.target.closest('form[data-payment-edit]');if(!f)return;e.preventDefault();const x=site().payments.find(x=>x.id===f.dataset.paymentEdit);if(!x){toast('수정할 입금 내역이 없습니다.');return}const d=Object.fromEntries(new FormData(f));if(!f.checkValidity()||!d.date||num(d.amount)<=0)return;Object.assign(x,{date:d.date,amount:num(d.amount),memo:d.memo.trim()});paymentEditing=null;paymentDeleting=null;save('입금 내역을 수정했습니다.')});
 form('paymentForm',()=>{if(!canFinance)return;site().payments.push({id:uid(),date:$('paymentDate').value,amount:num($('paymentAmount').value),memo:$('paymentMemo').value.trim()});$('paymentAmount').value='';$('paymentMemo').value='';save('입금 내역을 등록했습니다.')});
